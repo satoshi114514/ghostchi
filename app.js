@@ -1,9 +1,16 @@
-/* Ghostchi v2 — the haunted Tamagotchi, resurrected as a FITNESS app.
+/* Ghostchi v3 — the haunted Tamagotchi, resurrected as a FITNESS app.
    Plain JS, no build step, no backend. State lives in localStorage.
    1 tick = 5 seconds of real time = 1 in-game hour.
    v2 changes: real pixel-art sprites on canvas; evolution is gated ONLY
    on real steps from the device pedometer (DeviceMotion); weight, Cool
-   and Popularity (fans) turn walking into the whole game. */
+   and Popularity (fans) turn walking into the whole game.
+   v3 changes: walking earns Walk Points (1 per 10 steps + a daily-goal
+   bonus), spent in the Power Up shop on permanent upgrades — and
+   walking earns treats too (1 per 100 steps), so feeding is earned,
+   not free. There are NO mini-games in this app: Candy Catch was
+   removed entirely in v3. Each upgrade shapes a different growth
+   path, so how a ghost grows depends on how long you walk and what
+   you spend your points on. */
 'use strict';
 
 const STORAGE_KEY = 'ghostchi-v1';
@@ -24,6 +31,49 @@ const MILESTONES = [
   { steps: 1000, treats: 5, acc: 'hairpin', label: 'Star Hairpin' },
   { steps: 1700, treats: 8, acc: 'shades', label: 'Cool Shades' },
 ];
+
+/* v3: Walk Points (WP). 1 WP per 10 effective steps, +20 WP the first
+   time the 2000-step daily goal is reached each day. WP buys permanent
+   upgrades in the Power Up shop. Costs scale +50% per level already
+   bought (rounded to whole WP). 1700 steps ≈ 170 WP + bonuses, so every
+   item below is reachable by walking. No real money, no mini-games.
+   Treats are earned by walking too: 1 treat per 100 effective steps
+   (base), before any upgrade. Each upgrade has a `path`: the growth
+   direction it pushes the ghost toward — how long you walk, and what
+   you spend points on, decides how your ghost grows up. */
+const POINTS_PER_STEPS = 10;
+const GOAL_BONUS_WP = 20;
+const REVIVE_BASE_COST = 3;
+const TREATS_PER_BLOCK = 1;    // base treats per 100 effective steps
+const SHOP = [
+  { id: 'heart',  name: 'Strong Heart',  desc: 'Max Hunger +10 per level — a tough ghost that survives neglect',      base: 20, max: 3, path: 'Sturdy' },
+  { id: 'soul',   name: 'Happy Soul',    desc: 'Happiness decays 15% slower / level — a cheerful ghost',              base: 20, max: 3, path: 'Cheerful' },
+  { id: 'stride', name: 'Long Stride',   desc: '+1 treat per 100 steps walked / level — walking feeds your ghost',     base: 30, max: 2, path: 'Efficient Walker' },
+  { id: 'feet',   name: 'Swift Feet',    desc: '+1 Walk Point per 100 steps walked / level — walking pays more',       base: 30, max: 2, path: 'Efficient Walker' },
+  { id: 'aura',   name: 'Cool Aura',     desc: '+10 Cool, permanent, per level — a ghost that turns heads',           base: 40, max: 2, path: 'Cool Star' },
+  { id: 'chance', name: 'Second Chance', desc: 'Revive costs 1 treat instead of 3 — a ghost that always comes back',  base: 50, max: 1, path: 'Lucky Survivor' },
+];
+const PATH_BLURBS = {
+  Sturdy: 'a tough ghost that shrugs off hunger and neglect.',
+  Cheerful: 'a happy ghost that stays in a good mood for longer.',
+  'Efficient Walker': 'a walking machine — every step earns more treats and points.',
+  'Cool Star': 'a cool ghost that turns heads and gathers fans.',
+  'Lucky Survivor': 'a ghost that always finds its way back.',
+  Undecided: 'spend Walk Points to shape how it grows.',
+};
+/* The growth path is the path with the most upgrade levels bought
+   (ties go to the first shop item in that path). Nothing bought yet
+   means the path is still Undecided. */
+function growthPath() {
+  const scores = {};
+  for (const item of SHOP) scores[item.path] = (scores[item.path] || 0) + upgLevel(item.id);
+  let best = 'Undecided';
+  let topScore = 0;
+  for (const item of SHOP) {
+    if (scores[item.path] > topScore) { topScore = scores[item.path]; best = item.path; }
+  }
+  return best;
+}
 const FAN_TITLES = [
   { min: 30, title: 'Ghost Legend' },
   { min: 15, title: 'Ghost Idol' },
@@ -228,7 +278,7 @@ function defaultState() {
     stage: 'egg',
     ageTicks: 0,
     hunger: 80, happiness: 70, energy: 80, spook: 20, clean: 80,
-    treats: 5, souls: 0, bestScore: 0, gamesPlayed: 0,
+    treats: 5,
     totalFeeds: 0, totalPlays: 0, totalCleans: 0,
     sleeping: false, alive: true, neglectTicks: 0,
     muted: true, nightMode: 'auto', // auto | day | night
@@ -241,6 +291,13 @@ function defaultState() {
     demoSteps: 0, evoBaseline: 0,
     weight: 5, weightBurnAcc: 0,
     claimedMilestones: [], accessories: [],
+    // v3: Walk Points + Power Up shop. pointsGranted is the watermark:
+    // points already paid out for steps, so a reload never double-pays.
+    // stepBlocks is the same idea for 100-step blocks: treats (base 1
+    // per block, +1 per Long Stride level) and Swift Feet bonus points
+    // (+1 per block per level) are paid once per block, never twice.
+    points: 0, pointsGranted: 0, goalBonusDate: null,
+    upgrades: {}, stepBlocks: 0,
   };
 }
 
@@ -259,6 +316,31 @@ function load() {
     // step counters start at 0 (effective steps = total - baseline).
     if (typeof s.stepsTotal !== 'number') s.stepsTotal = 0;
     if (typeof s.weight !== 'number') s.weight = 5;
+    // v3 migration: a v2 save has steps but no points. Its starting
+    // balance is floor(effective steps / 10) — the points those steps
+    // already earned — and the watermark is set to the same value, so
+    // the next walk never re-pays them. NOTE: the check reads `parsed`
+    // (the raw save), not the merged state — defaultState() already
+    // supplies points: 0, which would mask a missing field.
+    // The 100-step block watermark is set to the blocks already walked,
+    // so old saves do NOT get retroactive treats or Swift Feet bonus
+    // points for steps walked before v3: treats are earned by walking
+    // from here on.
+    if (typeof parsed.points !== 'number' || typeof parsed.pointsGranted !== 'number') {
+      const eff = Math.max(0, (s.stepsTotal || 0) - (s.evoBaseline || 0));
+      s.points = Math.floor(eff / POINTS_PER_STEPS);
+      s.pointsGranted = s.points;
+    }
+    if (typeof parsed.stepBlocks !== 'number') {
+      const eff = Math.max(0, (s.stepsTotal || 0) - (s.evoBaseline || 0));
+      s.stepBlocks = Math.floor(eff / STEPS_PER_KG);
+    }
+    if (typeof s.upgrades !== 'object' || s.upgrades === null) s.upgrades = {};
+    // Drop upgrades that no longer exist (e.g. Lucky Charm, removed
+    // with the mini-game in v3) so a stale save cannot buy a dead item.
+    Object.keys(s.upgrades).forEach((k) => {
+      if (!SHOP.some((item) => item.id === k)) delete s.upgrades[k];
+    });
     return s;
   } catch (e) {
     return defaultState();
@@ -270,7 +352,10 @@ function save() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
 }
 
-function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+/* Bounds only — no rounding. Stats stay fractional between ticks so
+   small effects (e.g. Happy Soul's 15% slower decay) are real instead
+   of rounding away to the same whole number; display code rounds. */
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
 function $(id) { return document.getElementById(id); }
 
 /* Effective steps count toward evolution (total minus the baseline set
@@ -284,7 +369,7 @@ function nextEvo() {
 }
 function computeCool() {
   const base = COOL_BASE[state.stage] || 0;
-  return clamp(base + Math.min(45, Math.floor(effSteps() / 50)));
+  return clamp(base + Math.min(45, Math.floor(effSteps() / 50)) + 10 * upgLevel('aura'));
 }
 function computeFans() {
   const bonus = state.stage === 'elder' ? 10 : state.stage === 'lil' ? 5 : state.stage === 'baby' ? 1 : 0;
@@ -293,6 +378,45 @@ function computeFans() {
 function fanTitle(fans) {
   for (const t of FAN_TITLES) if (fans >= t.min) return t.title;
   return 'No fans yet';
+}
+
+/* ---------- v3: Walk Points + Power Up shop ---------- */
+function upgLevel(id) { return (state.upgrades && state.upgrades[id]) || 0; }
+function maxHunger() { return 100 + 10 * upgLevel('heart'); }
+function happyFactor() { return 1 - 0.15 * upgLevel('soul'); }
+function reviveCost() { return upgLevel('chance') > 0 ? 1 : REVIVE_BASE_COST; }
+
+/* Cost of the next level: base × 1.5 per level already bought. */
+function shopCost(item) {
+  return Math.round(item.base * Math.pow(1.5, upgLevel(item.id)));
+}
+
+/* Pay out points for steps walked so far. The watermark
+   (pointsGranted) means a reload — or a second call for the same
+   steps — never pays twice. */
+function grantStepPoints() {
+  const due = Math.floor(effSteps() / POINTS_PER_STEPS) - (state.pointsGranted || 0);
+  if (due > 0) {
+    state.pointsGranted += due;
+    state.points += due;
+  }
+  return due > 0 ? due : 0;
+}
+
+function buyUpgrade(id) {
+  const item = SHOP.find((s) => s.id === id);
+  if (!item) return false;
+  const lvl = upgLevel(id);
+  if (lvl >= item.max) return false;
+  const cost = shopCost(item);
+  if (state.points < cost) return false;
+  state.points -= cost;
+  state.upgrades[id] = lvl + 1;
+  soundFor('buy');
+  addLog('Power Up: bought ' + item.name + ' Lv ' + (lvl + 1) + ' for ' + cost + ' Walk Points.');
+  speak('Power up! ' + item.name + ' is now level ' + (lvl + 1) + '!');
+  save(); renderAll();
+  return true;
 }
 function isChubby() { return state.alive && state.stage !== 'egg' && state.weight >= WEIGHT_FAT; }
 function isCoolLook() { return state.alive && state.stage === 'elder' && computeCool() >= 70; }
@@ -322,7 +446,7 @@ function soundFor(action) {
   else if (action === 'play') { beep(660, 100, 'triangle'); setTimeout(() => beep(880, 100, 'triangle'), 80); }
   else if (action === 'evolve') { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => beep(f, 160, 'sine'), i * 110)); }
   else if (action === 'die') { beep(220, 400, 'sawtooth'); }
-  else if (action === 'catch') { beep(980, 70, 'sine'); }
+  else if (action === 'buy') { beep(660, 100, 'triangle'); setTimeout(() => beep(990, 140, 'triangle'), 90); }
   else if (action === 'step') { beep(880, 40, 'sine'); }
   else { beep(440, 90, 'sine'); }
 }
@@ -538,12 +662,31 @@ function addSteps(n, opts) {
     state.weightBurnAcc -= STEPS_PER_KG;
     state.weight = Math.max(WEIGHT_MIN, +(state.weight - 1).toFixed(1));
   }
-  // Daily goal crossing updates the streak.
+  // v3: walking earns Walk Points (1 per 10 effective steps, watermarked
+  // so reloads never double-pay), treats (1 per 100 steps + 1 per Long
+  // Stride level), and Swift Feet bonus points (+1 per 100 steps per
+  // level). The 100-step rewards share one watermark (stepBlocks), so
+  // a reload — or a second call for the same steps — never pays twice.
+  grantStepPoints();
+  const blocks = Math.floor(effSteps() / STEPS_PER_KG);
+  const newBlocks = blocks - (state.stepBlocks || 0);
+  if (newBlocks > 0) {
+    state.stepBlocks = blocks;
+    state.treats += newBlocks * (TREATS_PER_BLOCK + upgLevel('stride'));
+    state.points += newBlocks * upgLevel('feet');
+  }
+  // Daily goal crossing updates the streak — and pays the +20 WP bonus
+  // once per day (tracked by goalBonusDate, never twice).
   if (state.stepsToday >= DAILY_GOAL && state.lastGoalDate !== state.stepsDate) {
     state.streak = (state.lastGoalDate === yesterdayStr()) ? state.streak + 1 : 1;
     state.lastGoalDate = state.stepsDate;
     addLog('Daily goal reached: ' + DAILY_GOAL + ' steps! Streak: ' + state.streak + ' day(s).');
     speak('I hit ' + DAILY_GOAL + ' steps today! My streak is ' + state.streak + '!');
+    if (state.goalBonusDate !== state.stepsDate) {
+      state.goalBonusDate = state.stepsDate;
+      state.points += GOAL_BONUS_WP;
+      addLog('Daily goal bonus: +' + GOAL_BONUS_WP + ' Walk Points!');
+    }
   }
   checkMilestones();
   checkEvolution();
@@ -613,7 +756,10 @@ function renderStats() {
     if (val) val.textContent = Math.round(v);
     if (bar) bar.style.width = clamp(v) + '%';
   };
-  set('hunger', state.hunger); set('happy', state.happiness); set('energy', state.energy);
+  // Hunger bar is relative to max Hunger (Strong Heart raises the cap).
+  const hVal = $('hungerVal'); if (hVal) hVal.textContent = Math.round(state.hunger) + (maxHunger() > 100 ? ' / ' + maxHunger() : '');
+  const hBar = $('hungerBar'); if (hBar) hBar.style.width = Math.min(100, (state.hunger / maxHunger()) * 100) + '%';
+  set('happy', state.happiness); set('energy', state.energy);
   set('spook', state.spook); set('clean', state.clean);
   const wVal = $('weightVal'); if (wVal) wVal.textContent = state.weight.toFixed(1);
   const wBar = $('weightBar'); if (wBar) wBar.style.width = clamp((state.weight / WEIGHT_MAX) * 100) + '%';
@@ -622,8 +768,9 @@ function renderStats() {
   const cBar = $('coolBar'); if (cBar) cBar.style.width = cool + '%';
   $('ageText').textContent = state.ageTicks + 'h';
   $('treatsText').textContent = state.treats;
-  $('soulsText').textContent = state.souls;
-  $('bestText').textContent = state.bestScore;
+  // Growth path: how this ghost is growing up, from the upgrades bought.
+  const pathEl = $('pathText');
+  if (pathEl) pathEl.textContent = growthPath();
   const m = mood();
   let status;
   if (!state.alive) status = 'Status: A wandering spirit. It can be revived.';
@@ -673,6 +820,10 @@ function renderStats() {
   const fgb = $('fitGoalBar'); if (fgb) fgb.style.width = Math.min(100, (state.stepsToday / DAILY_GOAL) * 100) + '%';
   const fs = $('fitStreak'); if (fs) fs.textContent = state.streak + ' day' + (state.streak === 1 ? '' : 's');
   const dm = $('demoStepsCount'); if (dm) dm.textContent = state.demoSteps + ' demo steps (testing only)';
+  // v3: Walk Points balance (fitness dashboard + shop).
+  const fp = $('fitPoints'); if (fp) fp.textContent = state.points + ' WP';
+  const sp = $('shopPoints'); if (sp) sp.textContent = state.points + ' WP';
+  updateShop();
   // popularity
   const fans = computeFans();
   const hearts = Math.min(5, Math.max(1, Math.floor(fans / 5) + (fans > 0 ? 1 : 0)));
@@ -684,14 +835,75 @@ function renderStats() {
   const dead = !state.alive;
   $('feedBtn').disabled = dead; $('playBtn').disabled = dead || state.sleeping;
   $('cleanBtn').disabled = dead;
-  // Candy Catch stays available as a wandering spirit, so a player with
-  // fewer than 3 treats can always earn the revive cost.
-  $('gameBtn').disabled = false;
+  // No mini-game fallback is needed: treats come from walking, so even
+  // a wandering spirit with 0 treats can walk 100 steps and earn its
+  // way home. Revive is never a soft-lock.
   $('sleepBtn').textContent = state.sleeping ? '☾ Wake up' : '☾ Sleep';
   $('sleepBtn').disabled = dead;
   $('revivePanel').hidden = state.alive;
+  const rb = $('reviveBtn');
+  if (rb) {
+    const c = reviveCost();
+    rb.textContent = 'Revive spirit — ' + c + ' treat' + (c > 1 ? 's' : '');
+  }
   if (!state.alive) $('feedPanel').hidden = true;
 }
+/* ---------- v3: Power Up shop UI ---------- */
+/* The shop DOM is built once (init); updateShop only refreshes the
+   level pips, costs, and disabled states, so a 5-second tick never
+   steals keyboard focus from a shop button. */
+function buildShop() {
+  const wrap = $('shopItems');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  for (const item of SHOP) {
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+    const title = document.createElement('h4');
+    title.textContent = item.name;
+    const desc = document.createElement('p');
+    desc.className = 'shop-desc';
+    desc.textContent = item.desc;
+    const level = document.createElement('p');
+    level.className = 'shop-level';
+    level.id = 'shop-level-' + item.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'action-btn shop-buy';
+    btn.dataset.shop = item.id;
+    btn.addEventListener('click', () => { buyUpgrade(item.id); });
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(level);
+    card.appendChild(btn);
+    wrap.appendChild(card);
+  }
+}
+function updateShop() {
+  // Growth path line: shows how this ghost is growing up, from the
+  // upgrades bought so far — the visible payoff of the player's choices.
+  const pl = $('pathLine');
+  if (pl) {
+    const p = growthPath();
+    pl.textContent = 'Your ghost\u2019s path: ' + p + ' — ' + PATH_BLURBS[p];
+  }
+  for (const item of SHOP) {
+    const lvl = upgLevel(item.id);
+    const levelEl = $('shop-level-' + item.id);
+    if (levelEl) levelEl.textContent = 'Lv ' + lvl + ' / ' + item.max;
+    const btn = document.querySelector('[data-shop="' + item.id + '"]');
+    if (!btn) continue;
+    if (lvl >= item.max) {
+      btn.textContent = 'MAX';
+      btn.disabled = true;
+    } else {
+      const cost = shopCost(item);
+      btn.textContent = 'Buy — ' + cost + ' WP';
+      btn.disabled = state.points < cost;
+    }
+  }
+}
+
 function renderLog() {
   const ul = $('log');
   if (!ul) return;
@@ -747,11 +959,11 @@ function tick() {
   if (state.sleeping) {
     state.energy = clamp(state.energy + 4);
     state.hunger = clamp(state.hunger - 0.5);
-    state.happiness = clamp(state.happiness - 0.3);
+    state.happiness = clamp(state.happiness - 0.3 * happyFactor());
     state.spook = clamp(state.spook + 0.2);
   } else {
     state.hunger = clamp(state.hunger - 1.2);
-    state.happiness = clamp(state.happiness - 0.9);
+    state.happiness = clamp(state.happiness - 0.9 * happyFactor());
     state.energy = clamp(state.energy - 0.7);
     state.clean = clamp(state.clean - 0.4);
     const isNight = document.body.classList.contains('day') === false;
@@ -775,7 +987,7 @@ function applyOfflineDecay() {
   if (elapsedMin < 1 || !state.alive) return;
   state.ageTicks += Math.floor(elapsedMin / 5);
   state.hunger = clamp(state.hunger - elapsedMin * 0.4);
-  state.happiness = clamp(state.happiness - elapsedMin * 0.3);
+  state.happiness = clamp(state.happiness - elapsedMin * 0.3 * happyFactor());
   state.energy = clamp(state.energy - elapsedMin * 0.2);
   state.clean = clamp(state.clean - elapsedMin * 0.2);
   if (state.hunger <= 0) addLog('While you were away, ' + state.name + ' grew very hungry.');
@@ -789,13 +1001,13 @@ function doFeed(foodKey) {
   const f = FOODS[foodKey];
   if (!f) return;
   if (state.treats < f.cost) {
-    speak('Not enough treats! Play Candy Catch to earn more.');
+    speak('Not enough treats! Walk 100 steps to earn one.');
     addLog('Tried to feed ' + f.label + ' — not enough treats.');
     return;
   }
   wakeIfSleeping();
   state.treats -= f.cost;
-  state.hunger = clamp(state.hunger + f.hunger);
+  state.hunger = Math.min(maxHunger(), state.hunger + f.hunger);
   state.happiness = clamp(state.happiness + f.happy);
   state.spook = clamp(state.spook + f.spook);
   state.totalFeeds += 1;
@@ -841,14 +1053,22 @@ function doSleepToggle() {
   soundFor('sleep'); save(); renderAll();
 }
 function doRevive() {
-  if (state.alive) return;
-  if (state.treats < 3) {
-    speak('I need 3 treats to come home. Play Candy Catch first — spirits can still play!');
-    return;
+  if (state.alive) return false;
+  const cost = reviveCost(); // 3 treats, or 1 with Second Chance
+  if (state.treats < cost) {
+    speak('I need ' + cost + ' treat' + (cost > 1 ? 's' : '') + ' to come home. Walk a little — every 100 steps earns a treat!');
+    return false;
   }
-  state.treats -= 3;
+  state.treats -= cost;
   state.alive = true; state.stage = 'baby';
   state.evoBaseline = state.stepsTotal; // must walk again to re-evolve
+  // v3: the evolution baseline reset also resets the Walk Points
+  // watermark AND the 100-step block watermark — the revived ghost
+  // re-earns points and treats for NEW steps walked after revival.
+  // The WP balance itself is kept, so nothing is double-paid: points
+  // and treats only ever come from steps walked since the last watermark.
+  state.pointsGranted = 0;
+  state.stepBlocks = 0;
   state.ageTicks = Math.max(state.ageTicks, 6);
   state.hunger = 60; state.happiness = 60; state.energy = 60; state.spook = 30; state.clean = 80;
   state.weight = 6; state.weightBurnAcc = 0;
@@ -857,82 +1077,14 @@ function doRevive() {
   addLog(state.name + ' was revived and returned as a Baby Ghost, slimmed down to weight 6.');
   speak('I am back! Thank you for calling me home.');
   save(); renderAll();
-}
-
-/* ---------- Candy Catch mini-game ---------- */
-const game = { running: false, score: 0, timeLeft: 30, spawnTimer: null, fallTimer: null, clockTimer: null };
-function startGame() {
-  if (game.running) return;
-  game.running = true; game.score = 0; game.timeLeft = 30;
-  $('gameScore').textContent = '0'; $('gameTime').textContent = '30';
-  $('gameResult').textContent = '';
-  $('gameArea').innerHTML = '';
-  $('gameStartBtn').disabled = true;
-  addLog('Started a round of Candy Catch.');
-  game.spawnTimer = setInterval(spawnFalling, 650);
-  game.fallTimer = setInterval(moveFalling, 40);
-  game.clockTimer = setInterval(() => {
-    game.timeLeft -= 1; $('gameTime').textContent = String(Math.max(0, game.timeLeft));
-    if (game.timeLeft <= 0) endGame();
-  }, 1000);
-}
-function spawnFalling() {
-  const area = $('gameArea');
-  if (!area || !game.running) return;
-  const kinds = ['candy', 'candy', 'soul', 'candy', 'spider'];
-  const kind = kinds[Math.floor(Math.random() * kinds.length)];
-  const el = document.createElement('button');
-  el.type = 'button'; el.className = 'falling ' + kind;
-  el.textContent = kind === 'candy' ? 'C' : kind === 'soul' ? 'S' : '✕';
-  el.setAttribute('aria-label', kind === 'spider' ? 'Spider — avoid' : kind === 'candy' ? 'Candy — catch it' : 'Soul — catch it');
-  el.style.left = (4 + Math.random() * 78) + '%';
-  el.style.top = '-48px';
-  el.dataset.y = '-48'; el.dataset.speed = String(1.6 + Math.random() * 1.8);
-  el.addEventListener('click', () => catchItem(el, kind));
-  area.appendChild(el);
-}
-function moveFalling() {
-  document.querySelectorAll('#gameArea .falling').forEach((el) => {
-    const y = parseFloat(el.dataset.y || '-48') + parseFloat(el.dataset.speed || '2');
-    el.dataset.y = String(y);
-    el.style.top = y + 'px';
-    if (y > 230) el.remove();
-  });
-}
-function catchItem(el, kind) {
-  if (!game.running) return;
-  if (kind === 'spider') {
-    game.score = Math.max(0, game.score - 1);
-    state.happiness = clamp(state.happiness - 3);
-    speak('Ouch! A spider! That one was not candy.');
-  } else {
-    game.score += 1;
-    state.treats += 1;
-    if (kind === 'soul') state.souls += 1;
-    soundFor('catch');
-  }
-  $('gameScore').textContent = String(game.score);
-  el.remove();
-  save(); renderStats();
-}
-function endGame() {
-  game.running = false;
-  [game.spawnTimer, game.fallTimer, game.clockTimer].forEach((t) => { if (t) clearInterval(t); });
-  document.querySelectorAll('#gameArea .falling').forEach((el) => el.remove());
-  state.gamesPlayed += 1;
-  state.bestScore = Math.max(state.bestScore, game.score);
-  state.happiness = clamp(state.happiness + Math.min(10, game.score));
-  $('gameResult').textContent = 'Caught ' + game.score + ' — earned ' + game.score + ' treat' + (game.score === 1 ? '' : 's') + '!';
-  $('gameStartBtn').disabled = false;
-  addLog('Candy Catch finished: ' + game.score + ' caught.');
-  speak(game.score >= 8 ? 'Amazing catching! I am rich in treats!' : 'Good catching! Let us play again soon.');
-  save(); renderAll();
+  return true;
 }
 
 /* ---------- wiring ---------- */
 function init() {
   rolloverSteps();
   applyOfflineDecay();
+  buildShop();
   renderAll(); speak();
   // Blink / bob animation: alternate the two sprite frames.
   setInterval(() => {
@@ -945,11 +1097,6 @@ function init() {
   $('cleanBtn').addEventListener('click', doClean);
   $('sleepBtn').addEventListener('click', doSleepToggle);
   $('reviveBtn').addEventListener('click', doRevive);
-  $('gameBtn').addEventListener('click', () => {
-    const g = $('game'); g.hidden = false;
-    if (typeof g.scrollIntoView === 'function') g.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
-  $('gameStartBtn').addEventListener('click', startGame);
   $('petName').addEventListener('change', (e) => {
     const v = e.target.value.trim();
     if (v) { state.name = v.slice(0, 16); addLog('Renamed your ghost to ' + state.name + '.'); save(); renderAll(); }
@@ -995,9 +1142,11 @@ document.addEventListener('DOMContentLoaded', init);
 // Test hooks for headless checks (state snapshot + step injection).
 window.__ghostchi = {
   get state() { return state; },
-  feed: doFeed, play: doPlay, clean: doClean, tick, startGame, endGame,
+  feed: doFeed, play: doPlay, clean: doClean, tick,
   addSteps, addDemoSteps, checkEvolution, computeCool, computeFans, fanTitle,
   isChubby, isCoolLook, effSteps, rolloverSteps, drawSprite, currentSpriteKey, spriteGrid,
-  revive: doRevive,
+  revive: doRevive, growthPath,
+  buyUpgrade, shopCost, grantStepPoints, maxHunger, upgLevel, reviveCost,
+  SHOP, POINTS_PER_STEPS, GOAL_BONUS_WP, TREATS_PER_BLOCK,
   SPRITES, EVO_THRESHOLDS, DAILY_GOAL, STORAGE_KEY,
 };

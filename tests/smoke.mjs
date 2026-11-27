@@ -55,10 +55,13 @@ try {
     p.on('error', reject);
     p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\n');
     p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'ghostchi_evolution_chart', arguments: {} } }) + '\n');
+    p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ghostchi_care_guide', arguments: {} } }) + '\n');
     setTimeout(() => { p.kill(); resolve(out); }, 1500);
   });
   check('MCP tools/list returns ghostchi tools', mcp.includes('ghostchi_care_guide') && mcp.includes('ghostchi_evolution_chart'));
   check('MCP evolution tool answers', mcp.includes('Elder Phantom'));
+  check('MCP care guide covers Walk Points + shop', mcp.includes('Walk Points') && mcp.includes('Power Up shop') && mcp.includes('Long Stride'));
+  check('MCP care guide has no mini-game', !mcp.includes('Candy Catch'));
 } catch (e) { check('MCP server', false, e.message); }
 
 // Serve the app and load it in headless Chrome
@@ -81,13 +84,17 @@ try {
   check('headless Chrome renders weight + cool bars', stdout.includes('weightBar') && stdout.includes('coolBar'));
   check('headless Chrome renders fitness dashboard', stdout.includes('Fitness') && stdout.includes('fitStepsToday') && stdout.includes('Enable pedometer'));
   check('headless Chrome renders popularity', stdout.includes('Popularity') && stdout.includes('popHearts'));
-  check('headless Chrome renders game + log', stdout.includes('Candy Catch') && stdout.includes('Haunt log'));
+  check('headless Chrome renders Walk Points + shop', stdout.includes('Power Up') && stdout.includes('Walk Points') && stdout.includes('shopItems'));
+  check('headless Chrome renders growth path + log', stdout.includes('pathLine') && stdout.includes('Haunt log'));
+  check('headless Chrome has no mini-game', !stdout.includes('Candy Catch') && !stdout.includes('gameArea'));
+  check('headless Chrome renders all six upgrades', ['Strong Heart', 'Happy Soul', 'Long Stride', 'Swift Feet', 'Cool Aura', 'Second Chance'].every((n) => stdout.includes(n)));
   check('no external http(s) asset in index.html', !/src="https?:|href="https?:\/\/(?!www\.w3\.org)/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')));
 } catch (e) { check('headless Chrome load', false, String(e.message).slice(0, 300)); }
 
 // Interaction test: the harness page drives the app in an iframe and
 // writes PASS/FAIL lines into its DOM (steps, evolution, weight, cool,
-// fans, persistence, death/revive, game). No jsdom needed.
+// fans, persistence, death/revive, Walk Points, shop, migration).
+// No jsdom needed.
 try {
   const { stdout } = await exec('google-chrome', [
     '--headless=new', '--disable-gpu', '--no-sandbox', '--virtual-time-budget=20000',

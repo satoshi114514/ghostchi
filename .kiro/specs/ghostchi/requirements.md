@@ -1,4 +1,4 @@
-# Ghostchi — Requirements (v2)
+# Ghostchi — Requirements (v3)
 
 Resurrection category, Kiroween 2026. Resurrect the 1996 Tamagotchi virtual
 pet as a modern browser pet with a Halloween twist: the pet is a little
@@ -71,11 +71,13 @@ evolve your ghost.**
 - As a player, neglect plus no walking can kill my ghost, so the stakes
   are real.
   - Acceptance: Hunger 0 for 6 ticks → wandering spirit state, actions
-    disabled except revive and Candy Catch; a chubby ghost fades twice
-    as fast (2 neglect ticks per tick). Before death the status line
-    warns ("weak and limp", "too heavy to float"). Revive costs
-    3 treats, returns a Baby Ghost slimmed to weight 6, and resets the
-    evolution baseline so it must walk again to re-evolve.
+    disabled except revive; a chubby ghost fades twice as fast
+    (2 neglect ticks per tick). Before death the status line warns
+    ("weak and limp", "too heavy to float"). Revive costs 3 treats,
+    returns a Baby Ghost slimmed to weight 6, and resets the evolution
+    baseline so it must walk again to re-evolve. Revive is never a
+    soft-lock: treats come from walking, so a spirit with 0 treats can
+    walk 100 steps and earn its way home.
 
 ### Cool and popularity — walking makes you cool and loved
 - As a player, walking makes my ghost cooler, so exercise is rewarded.
@@ -96,11 +98,45 @@ evolve your ghost.**
     Cool Shades. Each fires once, is logged, and the accessory is
     drawn onto the pixel sprite.
 
-### Mini-game
-- As a player, I can play Candy Catch for 30 seconds to earn treats,
-  so feeding is earned, not free.
-  - Acceptance: falling candy/souls are clickable for +1 treat each;
-    spiders cost 1 point; score, timer, and result are shown; best score persists.
+### Walk Points + Power Up shop (v3)
+- As a player, walking earns Walk Points, so exercise buys permanent
+  strength for my ghost.
+  - Acceptance: 1 Walk Point per 10 effective steps, paid through a
+    watermark (`pointsGranted`) so a reload never double-pays; +20
+    bonus the first time the 2000-step daily goal is reached each day
+    (tracked by `goalBonusDate`, never twice). The balance shows in
+    the fitness dashboard and the shop, and persists in `ghostchi-v1`.
+    A v2 save migrates with starting balance floor(effective steps
+    ÷ 10) and the watermark set to the same value.
+- As a player, I can spend Walk Points on permanent upgrades, so
+  walking choices shape my ghost.
+  - Acceptance: a "Power Up" panel with six upgrades, each with level,
+    cost, and a visible effect. Strong Heart 20 WP, max 3 (max Hunger
+    +10/level); Happy Soul 20 WP, max 3 (Happiness decays 15% slower
+    /level); Long Stride 30 WP, max 2 (+1 treat per 100 steps/level);
+    Swift Feet 30 WP, max 2 (+1 Walk Point per 100 steps/level); Cool
+    Aura 40 WP, max 2 (+10 Cool/level, permanent); Second Chance
+    50 WP, max 1 (revive costs 1 treat instead of 3). Each next level
+    costs base × 1.5 per level already bought (rounded to whole WP).
+    Buttons are disabled when unaffordable or maxed; every purchase
+    writes a Haunt-log entry and persists. All six are reachable by
+    walking (1700 steps ≈ 170 WP + bonuses).
+- As a player, walking earns treats, so feeding is earned, not free.
+  - Acceptance: every 100 effective steps is +1 treat (base), paid
+    through a block watermark (`stepBlocks`) so a reload never
+    double-pays; Long Stride adds +1 treat per block per level.
+    Revival resets the watermark, so a revived ghost re-earns treats
+    for new steps only. A v2 save migrates with the watermark set to
+    the blocks already walked — no retroactive treats.
+- As a player, I can see how my ghost is growing up, so my walking
+  and spending choices feel meaningful.
+  - Acceptance: each upgrade belongs to a growth path — Sturdy
+    (Strong Heart), Cheerful (Happy Soul), Efficient Walker (Long
+    Stride + Swift Feet), Cool Star (Cool Aura), Lucky Survivor
+    (Second Chance). The path with the most levels bought is shown
+    under the shop and next to the pet's name, with a one-line
+    description of what that path means; nothing bought yet shows
+    "Undecided".
 
 ### Mood, speech, atmosphere
 - As a player, my ghost talks to me in spooky-cute lines that match its mood,
@@ -122,8 +158,10 @@ evolve your ghost.**
   - Acceptance: plain HTML/CSS/JS, no build step, no API keys, no external
     images or fonts at runtime.
 
-## Non-goals (v2)
+## Non-goals (v3)
 - No accounts, no backend, no multiplayer, no in-app purchases.
+- No mini-games of any kind. Candy Catch (v1–v2) was removed entirely
+  in v3 — code, UI, tests, and docs — and treats now come from walking.
 - No real HealthKit / Google Fit integration: the web pedometer is
   DeviceMotion only. A native step API is out of scope for a static page.
 - No YouTube upload in this repo (demo video is made separately for Devpost).

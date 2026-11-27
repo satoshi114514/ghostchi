@@ -16,8 +16,11 @@ const CARE_GUIDE = [
   'Play: +12 Happiness, -8 Energy. Clean: restores Cleanliness to 100, +6 Happiness.',
   'Sleep: Energy +4 per tick, other stats decay slowly. Wake the ghost to feed or play.',
   'Danger: Hunger at 0 for 6 ticks (30s) kills the ghost; it becomes a wandering spirit. A chubby ghost fades twice as fast. Revive costs 3 treats and returns it as a Baby Ghost that must walk again to re-evolve.',
-  'Earn treats in Candy Catch: each candy/soul caught is +1 treat. Spiders cost 1 point.',
-  'Cool = stage base (Egg 0, Baby 10, Lil 30, Elder 55) + steps/50 (max +45). Fans = total steps/200 + stage bonus (Baby 1, Lil 5, Elder 10). Titles: First Fan (1), Town Favourite (5), Ghost Idol (15), Ghost Legend (30).',
+  'Earn treats by walking: every 100 steps is +1 treat. There are no mini-games — walking is the whole game. A wandering spirit with 0 treats can walk 100 steps and earn its way home, so revive is never a soft-lock.',
+  'Cool = stage base (Egg 0, Baby 10, Lil 30, Elder 55) + steps/50 (max +45), +10 per Cool Aura level. Fans = total steps/200 + stage bonus (Baby 1, Lil 5, Elder 10). Titles: First Fan (1), Town Favourite (5), Ghost Idol (15), Ghost Legend (30).',
+  'Walk Points: every 10 steps earns 1 Walk Point; hitting the 2000-step daily goal adds +20 once a day. Spend them in the Power Up shop on permanent upgrades.',
+  'Power Up shop: Strong Heart 20 WP (max Hunger +10/level, max 3), Happy Soul 20 WP (Happiness decays 15% slower/level, max 3), Long Stride 30 WP (+1 treat per 100 steps/level, max 2), Swift Feet 30 WP (+1 Walk Point per 100 steps/level, max 2), Cool Aura 40 WP (+10 Cool/level, max 2), Second Chance 50 WP (revive costs 1 treat instead of 3, max 1). Costs rise 50% per level already bought.',
+  'Growth paths: each upgrade pushes the ghost down a different path — Sturdy (Strong Heart), Cheerful (Happy Soul), Efficient Walker (Long Stride + Swift Feet), Cool Star (Cool Aura), Lucky Survivor (Second Chance). The path shown is the one with the most levels bought. How long you walk, and what you spend points on, decides how the ghost grows up.',
   'Walking milestones: 500 steps +3 treats + Golden Sneakers; 1000 steps +5 treats + Star Hairpin; 1700 steps +8 treats + Cool Shades.',
 ];
 const EVOLUTION = [

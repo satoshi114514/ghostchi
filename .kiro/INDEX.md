@@ -4,10 +4,12 @@ What lives here, and what was built spec-first vs what was not.
 
 ## Spec-first (authored in this session, before the code was finished)
 - `specs/ghostchi/requirements.md` — user stories + acceptance criteria
-  (v2: dot-art sprites, pedometer-gated evolution, fitness dashboard,
-  weight, Cool/fans, milestones)
+  (v3: dot-art sprites, pedometer-gated evolution, fitness dashboard,
+  weight, Cool/fans, milestones, Walk Points, Power Up shop, growth
+  paths — and no mini-games)
 - `specs/ghostchi/design.md` — architecture, data model, sprite maps,
-  step-detection algorithm, step-gated state machine, tick, game
+  step-detection algorithm, step-gated state machine, tick, Walk
+  Points / shop / treats economy, growth paths
 - `specs/ghostchi/tasks.md` — checkbox list; only verified work is marked done
 - `steering/product.md`, `steering/tech.md`, `steering/structure.md`
 
@@ -16,8 +18,9 @@ What lives here, and what was built spec-first vs what was not.
 - `hooks/test-on-stop.json` — runs `node tests/smoke.mjs` on agent stop
 - `settings/mcp.json` — local MCP server at `mcp-server/server.js`
   (dependency-free stdio; tools: care guide, evolution chart, speech lines —
-  now with step thresholds, weight, Cool/fans and milestones;
-  it does NOT read browser localStorage and never claims live pet state)
+  now with step thresholds, weight, Cool/fans, milestones, Walk Points,
+  shop, and growth paths; it does NOT read browser localStorage and
+  never claims live pet state)
 - `agents/ghostchi-caretaker.json` — caretaker agent definition
 
 ## Honest status

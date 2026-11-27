@@ -60,17 +60,40 @@ phone's motion sensor).
 - **Death and revival** — Hunger at zero for 30 seconds kills the ghost;
   the status line warns first ("weak and limp", "too heavy to float").
   Revive it for 3 treats — slimmed down, and it must walk again to
-  re-evolve. Candy Catch stays open to spirits, so you can always earn
-  the revive cost.
-- **Candy Catch mini-game** — 30 seconds, catch falling candy and souls,
-  avoid spiders, earn treats.
+  re-evolve. Treats come from walking, so even a wandering spirit with
+  0 treats can walk 100 steps and earn its way home: revive is never
+  a soft-lock.
+- **Walk Points + Power Up shop** — every 10 steps is 1 Walk Point
+  (watermarked, so reloads never double-pay); hitting the 2000-step
+  daily goal adds +20 once a day. Spend points on six permanent
+  upgrades: Strong Heart 20 WP (max Hunger +10/level, max 3), Happy
+  Soul 20 WP (Happiness decays 15% slower/level, max 3), Long Stride
+  30 WP (+1 treat per 100 steps/level, max 2), Swift Feet 30 WP
+  (+1 Walk Point per 100 steps/level, max 2), Cool Aura 40 WP
+  (+10 Cool/level, max 2), Second Chance 50 WP (revive for 1 treat
+  instead of 3, max 1). Costs rise 50% per level already bought.
+  Buttons disable when unaffordable or maxed; every purchase is logged.
+- **Treats from walking, no mini-games** — every 100 steps earns
+  +1 treat, so feeding is earned, not free. There are no mini-games
+  in this app at all: walking is the whole game.
+- **Growth paths** — each upgrade pushes the ghost down a different
+  path: Sturdy, Cheerful, Efficient Walker, Cool Star, or Lucky
+  Survivor. The path with the most levels bought is shown under the
+  shop and next to the pet's name, so how long you walk — and what
+  you spend your points on — visibly decides how your ghost grows up.
 - **Mood + speech** — spooky-cute lines that match how your ghost feels,
   including chubby and walking lines.
 - **Day / night** — automatic by the clock, with a manual override.
 - **Sound** — WebAudio bleeps, off by default.
 - **Persistence** — everything lives in `localStorage` (`ghostchi-v1`),
   including steps. A v1 save migrates gracefully (old pets keep their
-  stage; step counters start at 0).
+  stage; step counters start at 0); a v2 save migrates to v3 with a
+  starting Walk Points balance of floor(effective steps ÷ 10) and its
+  100-step block watermark set, so old pets are neither cheated nor
+  reset — and get no retroactive treats for steps walked before v3.
+  Demo steps earn points and treats at the same rate as real steps:
+  they are the app's labelled testing control, for desktops without a
+  motion sensor — noted honestly here and in the UI.
 
 ## How Kiro was used
 
@@ -88,7 +111,8 @@ index.html  styles.css  app.js          the app (pixel sprites + pedometer)
 mcp-server/server.js                    dependency-free MCP server (stdio)
 tests/smoke.mjs                         headless smoke test (Node + Chrome)
 tests/interact.html                     iframe harness: steps, weight, Cool,
-                                        fans, persistence, death/revive
+                                        fans, persistence, death/revive,
+                                        Walk Points, shop, v2 migration
 .kiro/                                  specs, steering, hooks, MCP, agents
 ```
 

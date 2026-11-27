@@ -88,13 +88,14 @@ async function run() {
     check('popularity hearts render', doc.getElementById('popHearts').textContent.includes('♥'));
 
     // 5. Weight: feeding fattens, walking slims.
+    // (w0 is 3 here: 1700 walked steps already burned weight to the floor.)
     G.state.treats = 100;
     const w0 = G.state.weight;
-    for (let i = 0; i < 6; i++) G.feed('candy');
-    check('6 feeds add +6 weight', G.state.weight === w0 + 6, 'weight=' + G.state.weight);
+    for (let i = 0; i < 7; i++) G.feed('candy');
+    check('7 feeds add +7 weight', G.state.weight === w0 + 7, 'weight=' + G.state.weight);
     check('weight 10+ shows chubby form', G.isChubby() && doc.getElementById('pet').classList.contains('chubby'));
     G.addSteps(200);
-    check('200 steps burn 2 weight', G.state.weight === w0 + 4, 'weight=' + G.state.weight);
+    check('200 steps burn 2 weight', G.state.weight === w0 + 5, 'weight=' + G.state.weight);
     check('slimmed down: no longer chubby', !G.isChubby());
 
     // 6. Demo steps are counted and labelled.
@@ -127,12 +128,136 @@ async function run() {
     check('revive resets evolution baseline to current steps', G.effSteps() === 0, 'eff=' + G.effSteps());
     check('revived ghost must walk again to evolve', G.state.stage === 'baby');
 
-    // 10. Mini-game still works.
-    const played = G.state.gamesPlayed;
-    G.startGame();
-    check('game starts (button disabled)', win.document.getElementById('gameStartBtn').disabled === true);
-    G.endGame();
-    check('game ends and counts as played', G.state.gamesPlayed === played + 1);
+    // 10. No mini-games: treats come from walking, not from a game.
+    // (After the section 9 revive, treats = 5 - 3 = 2.)
+    check('no Candy Catch button or panel', !win.document.getElementById('gameBtn') && !win.document.getElementById('game'));
+    check('no Candy Catch text anywhere on the page', !win.document.body.textContent.includes('Candy Catch'));
+    const treatsBefore = G.state.treats;
+    G.addSteps(100);
+    check('100 steps -> +1 treat from walking', G.state.treats === treatsBefore + 1, 'treats=' + G.state.treats);
+
+    // 11. Walk Points: 1 per 10 steps, no double-pay on reload, daily
+    // goal bonus exactly once. Fresh save for a clean slate.
+    localStorage.removeItem('ghostchi-v1');
+    win = await loadFrame();
+    await sleep(400);
+    G = win.__ghostchi;
+    check('fresh pet starts with 0 Walk Points', G.state.points === 0 && G.state.pointsGranted === 0, 'points=' + G.state.points);
+    G.addSteps(100);
+    check('100 steps -> 10 WP', G.state.points === 10 && G.state.pointsGranted === 10, 'points=' + G.state.points);
+    G.addSteps(9);
+    check('109 steps still 10 WP', G.state.points === 10, 'points=' + G.state.points);
+    G.addSteps(1);
+    check('110 steps -> 11 WP', G.state.points === 11, 'points=' + G.state.points);
+    const savedPoints = G.state.points;
+    win = await loadFrame();
+    await sleep(400);
+    G = win.__ghostchi;
+    check('points persist across reload', G.state.points === savedPoints && G.state.pointsGranted === 11, 'points=' + G.state.points);
+    G.addSteps(5);
+    check('no double-pay after reload (115 steps still 11)', G.state.points === 11, 'points=' + G.state.points);
+    G.addSteps(5);
+    check('120 steps -> 12 WP', G.state.points === 12, 'points=' + G.state.points);
+    G.addSteps(1880);
+    check('daily goal bonus +20 WP once (2000 steps -> 220)', G.state.points === 220, 'points=' + G.state.points);
+    check('goal bonus date recorded', G.state.goalBonusDate === G.state.stepsDate);
+    G.addSteps(100);
+    check('no second daily bonus (2100 steps -> 230)', G.state.points === 230, 'points=' + G.state.points);
+    check('WP balance shown in fitness dashboard', win.document.getElementById('fitPoints').textContent.includes('230'));
+
+    // 12. Power Up shop: costs scale +50%/level, effects apply,
+    // unaffordable/maxed/unknown buys are refused. Fresh save again.
+    localStorage.removeItem('ghostchi-v1');
+    win = await loadFrame();
+    await sleep(400);
+    G = win.__ghostchi;
+    const doc2 = win.document;
+    G.addSteps(1000);
+    check('1000 steps -> 100 WP', G.state.points === 100, 'points=' + G.state.points);
+    // Walking treats: 10 blocks x 1 base + milestones 3 (500) + 5 (1000).
+    check('1000 steps -> 23 treats (10 walking + 8 milestones + 5 start)', G.state.treats === 23, 'treats=' + G.state.treats);
+    check('shop renders 6 items', doc2.querySelectorAll('#shopItems .shop-item').length === 6);
+    check('growth path starts Undecided', G.growthPath() === 'Undecided', 'path=' + G.growthPath());
+    check('buy Strong Heart L1 costs 20', G.buyUpgrade('heart') === true && G.state.points === 80 && G.state.upgrades.heart === 1, 'points=' + G.state.points);
+    check('max Hunger is 110 after Strong Heart L1', G.maxHunger() === 110);
+    check('buy Strong Heart L2 costs 30', G.buyUpgrade('heart') === true && G.state.points === 50 && G.state.upgrades.heart === 2, 'points=' + G.state.points);
+    check('buy Strong Heart L3 costs 45', G.buyUpgrade('heart') === true && G.state.points === 5 && G.state.upgrades.heart === 3, 'points=' + G.state.points);
+    check('Strong Heart maxed: 4th buy refused', G.buyUpgrade('heart') === false && G.state.points === 5);
+    check('maxed shop button is disabled', doc2.querySelector('[data-shop="heart"]').disabled === true);
+    check('unaffordable buy refused (Second Chance needs 50)', G.buyUpgrade('chance') === false && G.state.points === 5 && (G.state.upgrades.chance || 0) === 0);
+    check('unaffordable shop button is disabled', doc2.querySelector('[data-shop="chance"]').disabled === true);
+    check('unknown upgrade refused', G.buyUpgrade('nope') === false);
+    check('removed Lucky Charm refused', G.buyUpgrade('lucky') === false);
+    check('purchase is logged', G.state.log.some((e) => e.text.includes('Strong Heart')));
+    check('growth path is Sturdy after 3 Heart levels', G.growthPath() === 'Sturdy', 'path=' + G.growthPath());
+    // Effects, with points topped up directly (economy already proven).
+    G.state.points = 500;
+    const coolBefore = G.computeCool();
+    G.buyUpgrade('aura');
+    check('Cool Aura adds +10 Cool', G.computeCool() === coolBefore + 10, 'cool=' + G.computeCool());
+    G.buyUpgrade('soul');
+    G.state.hunger = 100; G.state.happiness = 50; G.state.energy = 100; G.state.clean = 100;
+    G.state.sleeping = false; G.state.neglectTicks = 0;
+    for (let i = 0; i < 10; i++) G.tick();
+    // Happy Soul L1: decay 0.9 * 0.85 = 0.765/tick -> 50 - 7.65 = 42.35.
+    // Stats stay fractional now (clamp no longer rounds), so compare
+    // with tolerance instead of an exact integer.
+    check('Happy Soul slows happiness decay (10 ticks: 50 -> 42.35)', Math.abs(G.state.happiness - 42.35) < 0.01, 'happy=' + G.state.happiness);
+    // Long Stride: +1 treat per 100 steps per level, on top of the base +1.
+    G.buyUpgrade('stride');
+    G.state.treats = 0;
+    G.addSteps(100);
+    check('Long Stride: 100 steps -> +2 treats (1 base + 1 stride)', G.state.treats === 2, 'treats=' + G.state.treats);
+    G.addSteps(100);
+    check('Long Stride: another 100 steps -> +2 treats', G.state.treats === 4, 'treats=' + G.state.treats);
+    // Swift Feet: +1 Walk Point per 100 steps per level, on top of the
+    // usual 1 WP per 10 steps. Points trace: 500 - 40 (aura) - 20 (soul)
+    // - 30 (stride) = 410, +10 +10 for the two 100-step walks = 430,
+    // - 30 (feet L1) = 400, then this walk adds 10 base + 1 bonus = 411.
+    G.buyUpgrade('feet');
+    G.addSteps(100);
+    check('Swift Feet: 100 steps -> +11 WP (10 base + 1 bonus)', G.state.points === 411, 'points=' + G.state.points);
+    check('Swift Feet walk also earned +2 treats', G.state.treats === 6, 'treats=' + G.state.treats);
+    // Level 2 of both walking upgrades flips the growth path: Efficient
+    // Walker (2 + 2 = 4) now beats Sturdy (3).
+    check('buy Long Stride L2 costs 45', G.buyUpgrade('stride') === true && G.state.points === 366, 'points=' + G.state.points);
+    check('buy Swift Feet L2 costs 45', G.buyUpgrade('feet') === true && G.state.points === 321, 'points=' + G.state.points);
+    check('growth path is Efficient Walker after Stride + Feet L2', G.growthPath() === 'Efficient Walker', 'path=' + G.growthPath());
+    // Second Chance: revive for 1 treat instead of 3.
+    G.state.hunger = 0; G.state.neglectTicks = 0;
+    for (let i = 0; i < 6; i++) { G.state.hunger = 0; G.tick(); }
+    check('ghost died for Second Chance test', !G.state.alive);
+    G.state.treats = 1;
+    check('revive with 1 treat refused without Second Chance', G.revive() === false && !G.state.alive && G.state.treats === 1);
+    G.buyUpgrade('chance');
+    check('revive costs 1 treat with Second Chance', G.revive() === true && G.state.alive && G.state.treats === 0);
+    check('revive resets points + block watermarks', G.state.pointsGranted === 0 && G.state.stepBlocks === 0 && G.effSteps() === 0);
+    G.addSteps(100);
+    // Points before the walk: 321 - 50 (chance) = 271. After: +10 base
+    // WP + 2 Swift Feet bonus (L2) = 283. Treats: 0 + 1 base + 2 stride.
+    check('revived ghost re-earns points for new steps (100 -> +12)', G.state.points === 283, 'points=' + G.state.points);
+    check('revived ghost re-earns treats for new steps (100 -> +3)', G.state.treats === 3, 'treats=' + G.state.treats);
+
+    // 13. Old v2 save migrates with the correct starting balance.
+    const old = JSON.parse(localStorage.getItem('ghostchi-v1'));
+    delete old.points; delete old.pointsGranted; delete old.goalBonusDate;
+    delete old.upgrades; delete old.swiftAcc; delete old.stepBlocks;
+    old.stepsTotal = 1500; old.evoBaseline = 0; old.stage = 'lil';
+    old.stepsToday = 1500; old.lastGoalDate = null;
+    localStorage.setItem('ghostchi-v1', JSON.stringify(old));
+    win = await loadFrame();
+    await sleep(400);
+    G = win.__ghostchi;
+    check('v2 save migrates: 1500 steps -> 150 WP', G.state.points === 150 && G.state.pointsGranted === 150, 'points=' + G.state.points);
+    check('v2 save keeps its stage', G.state.stage === 'lil');
+    // No retroactive treats for steps walked before v3: the block
+    // watermark starts at the 15 blocks already walked, and the treat
+    // balance is whatever the save already had (3, after section 12).
+    check('v2 save migrates block watermark, no retroactive treats', G.state.stepBlocks === 15 && G.state.treats === 3, 'stepBlocks=' + G.state.stepBlocks + ' treats=' + G.state.treats);
+    G.addSteps(10);
+    check('migrated save: 10 more steps -> 151 WP, no double-pay', G.state.points === 151, 'points=' + G.state.points);
+    G.addSteps(90);
+    check('migrated save: 100 more steps -> +1 walking treat', G.state.treats === 4, 'treats=' + G.state.treats);
   } catch (e) {
     check('harness ran without exception', false, String(e && e.stack || e));
   }

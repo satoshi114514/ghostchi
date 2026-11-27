@@ -50,8 +50,7 @@
       <div class="meta-grid">
         <div><span class="meta-label">Age</span><strong id="ageText">0h</strong></div>
         <div><span class="meta-label">Treats</span><strong id="treatsText">5</strong></div>
-        <div><span class="meta-label">Souls caught</span><strong id="soulsText">0</strong></div>
-        <div><span class="meta-label">Best game</span><strong id="bestText">0</strong></div>
+        <div><span class="meta-label">Growth path</span><strong id="pathText">Undecided</strong></div>
       </div>
     </div>
 
@@ -62,11 +61,10 @@
       <button id="playBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">◎</span>Play</button>
       <button id="cleanBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">✦</span>Clean</button>
       <button id="sleepBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">☾</span>Sleep</button>
-      <button id="gameBtn" class="action-btn primary" type="button"><span class="icon" aria-hidden="true">▲</span>Candy Catch</button>
     </div>
 
     <div id="feedPanel" class="feed-panel" hidden>
-      <p class="panel-title">What to feed <span id="feedName">Boo</span>? <span class="hint">Treats are earned in Candy Catch.</span></p>
+      <p class="panel-title">What to feed <span id="feedName">Boo</span>? <span class="hint">Treats are earned by walking — every 100 steps is +1 treat.</span></p>
       <div class="food-grid">
         <button class="food-btn" type="button" data-food="candy"><strong>Ghost Candy</strong><span>1 treat · Hunger +18 · Happy +8</span></button>
         <button class="food-btn" type="button" data-food="soup"><strong>Soul Soup</strong><span>2 treats · Hunger +25 · Spook +12</span></button>
@@ -81,7 +79,7 @@
     </div>
   </section>
 
-  <!-- Stats + game -->
+  <!-- Stats -->
   <section class="card stats-card" aria-labelledby="stats-heading">
     <h2 id="stats-heading">Vitals</h2>
     <p class="hint">Stats decay in real time. Hunger at zero for too long is fatal.</p>
@@ -117,6 +115,7 @@
         <div><span class="meta-label">Calories today</span><strong id="fitCalories">0 kcal</strong></div>
         <div><span class="meta-label">Day streak</span><strong id="fitStreak">0 days</strong></div>
         <div><span class="meta-label">Daily goal</span><strong>2000</strong></div>
+        <div><span class="meta-label">Walk Points</span><strong id="fitPoints">0 WP</strong></div>
       </div>
       <p id="fitGoalText" class="hint">0 / 2000 steps today</p>
       <div class="bar small"><div id="fitGoalBar" class="bar-fill goal" style="width:0%"></div></div>
@@ -128,23 +127,19 @@
       <p class="hint">Demo steps are for testing on desktops without a motion sensor. Real evolution uses your phone's motion sensor. <span id="demoStepsCount">0 demo steps (testing only)</span></p>
     </div>
 
+    <div class="shop" id="shop">
+      <h3>Power Up — spend Walk Points</h3>
+      <p class="hint">Walk 10 steps = 1 Walk Point. Hit the 2000-step daily goal for +20 bonus points. Points strengthen your ghost permanently — no real money, just walking.</p>
+      <p class="shop-balance">Balance: <strong id="shopPoints">0 WP</strong></p>
+      <p class="hint path-line" id="pathLine">Your ghost&rsquo;s path: Undecided — spend Walk Points to shape how it grows.</p>
+      <div id="shopItems" class="shop-grid"></div>
+      <p class="hint">Each upgrade pushes your ghost down a different growth path — Sturdy, Cheerful, Efficient Walker, Cool Star, or Lucky Survivor. How long you walk, and what you spend your points on, decides how it grows up. Demo steps earn points at the same rate — they are the app&rsquo;s labelled testing control, for desktops without a motion sensor.</p>
+    </div>
+
     <div class="popularity">
       <h3>Popularity</h3>
       <p class="pop-line"><span id="popHearts" class="pop-hearts" aria-label="Popularity hearts">♡♡♡♡♡</span> <strong id="popFans">0 fans</strong> · <span id="popTitle">No fans yet</span></p>
       <p class="hint">Fans = total steps ÷ 200 + stage bonus. Titles: First Fan (1) → Town Favourite (5) → Ghost Idol (15) → Ghost Legend (30). Fan ghosts appear once you have 5+ fans.</p>
-    </div>
-
-    <div id="game" class="game" hidden>
-      <div class="game-head">
-        <h3>Candy Catch — 30 seconds</h3>
-        <div><span class="meta-label">Score</span> <strong id="gameScore">0</strong> &nbsp; <span class="meta-label">Time</span> <strong id="gameTime">30</strong>s</div>
-      </div>
-      <p class="hint">Click the falling candy and souls. Avoid the spiders. Every catch is +1 treat.</p>
-      <div id="gameArea" class="game-area" role="group" aria-label="Candy Catch game area"></div>
-      <div class="game-foot">
-        <button id="gameStartBtn" class="action-btn primary" type="button">Start game</button>
-        <span id="gameResult" class="game-result" aria-live="polite"></span>
-      </div>
     </div>
 
     <div class="log-wrap">
@@ -159,10 +154,12 @@
       <li><strong>Walk.</strong> Tap “Enable pedometer” on your phone, then walk for real. Evolution needs steps only: 200 for Baby Ghost, 700 for Lil&rsquo; Haunt, 1700 for Elder Phantom. Waiting alone never evolves your ghost.</li>
       <li><strong>Watch your weight.</strong> Every meal is +1 weight; every 100 steps burns 1. At weight 10+ your ghost turns Chubby — round, slow, and fading twice as fast when hungry.</li>
       <li><strong>Get cool, get fans.</strong> Walking raises Cool (stage + steps) and fans (total steps ÷ 200 + stage bonus). Cool 70+ Elder Phantoms wear shades and a cloak, with sparkles. Fans bring titles: First Fan → Town Favourite → Ghost Idol → Ghost Legend.</li>
+      <li><strong>Earn Walk Points, power up.</strong> Every 10 steps is 1 Walk Point; hitting the 2000-step daily goal adds +20. Spend points in the Power Up shop: Strong Heart (bigger max Hunger), Happy Soul (slower Happiness decay), Long Stride (more treats per 100 steps), Swift Feet (more Walk Points per 100 steps), Cool Aura (+Cool), and Second Chance (revive for 1 treat instead of 3). Costs rise 50% per level already bought.</li>
+      <li><strong>Grow your own way.</strong> Each upgrade pushes your ghost down a different growth path — Sturdy, Cheerful, Efficient Walker, Cool Star, or Lucky Survivor — shown under the shop and next to its name. How long you walk, and what you spend your points on, decides how it grows up.</li>
       <li><strong>Care.</strong> Feed, play, clean and let it sleep. Stats decay in real time, even while the tab is closed — saved in your browser.</li>
-      <li><strong>Play Candy Catch</strong> to earn treats, then spend them on food. Don&rsquo;t let Hunger hit zero — a weak, limp ghost is warning you before it fades.</li>
+      <li><strong>Earn treats by walking.</strong> Every 100 steps is +1 treat, so feeding is earned, not free. There are no mini-games — walking is the whole game. Don&rsquo;t let Hunger hit zero — a weak, limp ghost is warning you before it fades.</li>
       <li><strong>Milestones.</strong> 500 steps: +3 treats and Golden Sneakers. 1000 steps: +5 treats and a Star Hairpin. 1700 steps: +8 treats and Cool Shades.</li>
-      <li><strong>If it dies,</strong> it becomes a wandering spirit. Revive it with 3 treats and start again as a Baby Ghost — it must walk again to re-evolve.</li>
+      <li><strong>If it dies,</strong> it becomes a wandering spirit. Revive it with 3 treats (1 treat with the Second Chance power-up) and start again as a Baby Ghost — it must walk again to re-evolve.</li>
     </ol>
     <p class="fineprint">No account, no backend, no tracking. Your pet lives only in this browser (localStorage). Sound is off by default. Built for Kiroween 2026, Resurrection category — a 1996 Tamagotchi, brought back as a ghost. Pixel art is drawn in code on a canvas; no external images or fonts at runtime.</p>
   </section>

@@ -41,10 +41,25 @@
 - [ ] Real phone walk test (human): enable the pedometer on a phone, walk, confirm steps count and evolution trigger
 - [ ] Next iteration in a logged-in Kiro CLI session: run the spec through Kiro chat/Crew once login is done (human step, pending)
 
-## Cut scope (deliberate, v2)
+## v3 — Walk Points + Power Up shop, no mini-games (done, verified by `node tests/smoke.mjs`)
+- [x] Walk Points: 1 WP per 10 effective steps via the `pointsGranted` watermark (reloads never double-pay); +20 bonus the first time the 2000-step daily goal is reached each day (`goalBonusDate`); balance shown in the fitness dashboard and the shop; persists in `ghostchi-v1`
+- [x] Power Up shop: six permanent upgrades with level, cost, and visible effect — Strong Heart 20 WP max 3 (max Hunger +10/level), Happy Soul 20 WP max 3 (Happiness decays 15% slower/level), Long Stride 30 WP max 2 (+1 treat per 100 steps/level), Swift Feet 30 WP max 2 (+1 WP per 100 steps/level), Cool Aura 40 WP max 2 (+10 Cool/level), Second Chance 50 WP max 1 (revive for 1 treat instead of 3); costs scale +50% per level already bought; buttons disable when unaffordable or maxed; every purchase is logged
+- [x] Treats from walking: +1 treat per 100 effective steps (base) via the `stepBlocks` watermark; Long Stride adds +1 per block per level; revival resets both watermarks so a revived ghost re-earns for new steps only
+- [x] Growth paths: each upgrade belongs to a path (Sturdy, Cheerful, Efficient Walker, Cool Star, Lucky Survivor); the path with the most levels bought is shown in the pet meta-grid and under the shop balance, with a one-line blurb — how long you walk and what you spend points on visibly decides how the ghost grows up
+- [x] Mini-games removed entirely: Candy Catch (v1–v2) deleted from code, UI, CSS, tests, docs, and the MCP care guide; Lucky Charm removed from the shop (its effect only made sense for the game); no new mini-game added
+- [x] v2 → v3 migration: old saves get starting balance floor(effective steps ÷ 10) with the watermark set, and `stepBlocks` set to the blocks already walked (no retroactive treats); unknown upgrade ids are dropped on load
+- [x] `clamp()` no longer rounds: stats stay fractional between ticks so small effects (Happy Soul's 15% slower decay) are real; display code rounds
+- [x] Tests extended: interact harness now covers points accrual + no double-pay on reload, daily-goal bonus exactly once, each shop purchase's exact cost and effect, unaffordable/maxed/unknown/refused buys, disabled shop buttons, growth-path display, treats from walking, absence of any mini-game UI, and v2 migration (balance + watermark, no retroactive treats); `tests/smoke.mjs` checks the shop renders all six upgrades and the MCP care guide has no mini-game
+- [x] Docs updated: README.md, KIRO_USAGE.md, .kiro/INDEX.md, steering product/tech/structure, MCP care guide
+- [ ] Devpost submission (parent, after review): Devpost account, GitHub push, live URL, demo video < 3 min on public YouTube — English narration, actual app screen recording (user's Google login needed for the YouTube upload). NOTE: the video subagent's capture was made from the v2 app with Candy Catch — re-capture from this v3 build before submitting, or the video will show a removed feature.
+- [ ] Real phone walk test (human): enable the pedometer on a phone, walk, confirm steps count and evolution trigger
+- [ ] Next iteration in a logged-in Kiro CLI session: run the spec through Kiro chat/Crew once login is done (human step, pending)
+
+## Cut scope (deliberate, v3)
 - No backend / accounts / multiplayer.
 - No HealthKit / Google Fit integration — DeviceMotion only.
 - No separate sound files — WebAudio bleeps only.
+- No mini-games of any kind — deliberate: walking is the whole game.
 - Evolution thresholds are intentionally short (200/700/1700 steps) so a
   judge can see evolution inside a 3-minute demo video (a real
   Tamagotchi pace would hide the feature). Demo steps exist for the same

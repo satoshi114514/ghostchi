@@ -4,7 +4,7 @@
 ghostchi/
   index.html            app shell
   styles.css            theme + layout
-  app.js                all logic (state, tick, actions, game, audio, render)
+  app.js                all logic (state, tick, actions, shop, audio, render)
   mcp-server/server.js  dependency-free stdio MCP server
   tests/smoke.mjs       headless smoke test (serves the app, drives Chrome)
   .kiro/
