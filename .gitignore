@@ -1,0 +1,4 @@
+# Ghostchi .gitignore — NOTE: .kiro is intentionally NOT ignored.
+# Kiroween requires /.kiro at the repo root.
+node_modules/
+.DS_Store

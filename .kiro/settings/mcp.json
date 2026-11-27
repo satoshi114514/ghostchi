@@ -1,0 +1,1 @@
+{"mcpServers":{"ghostchi":{"args":["mcp-server/server.js"],"command":"node","cwd":".","description":"Local Ghostchi reference server (no dependencies, stdio). Tools: ghostchi_care_guide, ghostchi_evolution_chart, ghostchi_speech_lines. It serves reference data only — it does NOT read the browser's localStorage, so it never claims live pet state.","env":{}}}}

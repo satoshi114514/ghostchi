@@ -1,0 +1,97 @@
+# How Kiro was used — Ghostchi (Kiroween 2026, Resurrection)
+
+This is the honest write-up for the Devpost submission. It says what was
+done in Kiro, and what was not.
+
+## What Kiro is, in this project
+
+Ghostchi was built spec-first, the way Kiro is designed to be used:
+write the spec, let the spec drive the build, and keep the Kiro artefacts
+in the repo so a judge can see the process, not just the result.
+
+## Surfaces used
+
+### 1. Specs — `.kiro/specs/ghostchi/`
+- `requirements.md` — user stories with acceptance criteria (hatch, care,
+  evolution, death/revival, mini-game, mood, persistence).
+- `design.md` — architecture (plain HTML/CSS/JS, no backend), the
+  localStorage data model, the evolution state machine, the 5-second
+  tick, and how the game and sound work.
+- `tasks.md` — a checkbox list. Only work that was actually built and
+  verified is marked done; the Devpost submission steps are left open
+  for the human reviewer. Cut scope is recorded there, not hidden.
+
+The spec came first: the evolution thresholds, the death rule (Hunger 0
+for 6 ticks), the three foods and their exact stat effects, and the
+Candy Catch rules were all written in the spec before the code that
+implements them.
+
+### 2. Steering — `.kiro/steering/`
+- `product.md` — spooky-cute tone, never trap the player, no accounts
+  or tracking. This is what forced the fix that Candy Catch stays open
+  to a wandering spirit: without it, a dead ghost with fewer than 3
+  treats could never be revived.
+- `tech.md` — plain files, no runtime network dependencies, `node --check`
+  before any commit, accessible buttons and live regions.
+- `structure.md` — where every file lives and why.
+
+### 3. Hooks — `.kiro/hooks/`
+- `lint-on-save.json` — runs `node --check` on saved JavaScript files.
+- `test-on-stop.json` — runs `node tests/smoke.mjs` when an agent
+  session stops, so a broken build is caught at the end of a session,
+  not at submission time.
+
+### 4. MCP — `.kiro/settings/mcp.json` + `mcp-server/server.js`
+A small local MCP server, dependency-free, speaking stdio JSON-RPC.
+It exposes three tools:
+- `ghostchi_care_guide` — feeding, play, clean, sleep, death, revival
+- `ghostchi_evolution_chart` — the four stages and what each needs
+- `ghostchi_speech_lines` — spooky-cute lines by mood
+
+It deliberately does **not** read the browser's `localStorage`, so it
+never claims live pet state it cannot see. The config says so in plain
+text. The server is testable: pipe a `tools/list` request into
+`node mcp-server/server.js` and it answers.
+
+### 5. Custom agent — `.kiro/agents/ghostchi-caretaker.json`
+`ghostchi-caretaker` answers pet-care questions from the MCP tools,
+proposes changes as spec updates first, and never invents live pet state.
+
+## How spec-driven development shaped the build
+
+- **The spec caught a soft-lock.** Writing the death rule down made it
+  obvious that a ghost dying with fewer than 3 treats had no way back.
+  The fix (spirits can still play Candy Catch) came from the spec, not
+  from playtesting after the fact.
+- **Thresholds were chosen for a demo, on purpose.** Evolution at 30 s /
+  ~2 min / ~5 min is in the spec as a deliberate choice, so a judge can
+  see a full evolution arc inside a 3-minute demo video. A "realistic"
+  Tamagotchi pace would have hidden the feature from the judges.
+- **The cut list is part of the deliverable.** No backend, no accounts,
+  no shop beyond three foods — recorded in `tasks.md` instead of left
+  half-built.
+
+## How this differs from vibe coding
+
+Vibe coding would have started with "make a ghost pet game" and kept
+prompting until something looked right. This build started with
+acceptance criteria ("Hunger 0 for 6 ticks → wandering spirit"),
+a data model, and a state machine — and the code was checked against
+them with `node --check` and a headless smoke test (`tests/smoke.mjs`)
+that loads the app in Chrome and verifies the pet, stats, game, and log
+all render.
+
+## What was NOT done in Kiro CLI — stated plainly
+
+- Kiro CLI **3.6.2** is installed on the build VM at
+  `~/.local/bin/kiro-cli` (verified with `kiro-cli --version`).
+- **CLI login is a human step still pending.** Logging in needs a
+  Google / GitHub / Builder ID sign-in that only the human can do,
+  so no work in this repo was produced inside a logged-in Kiro CLI
+  chat or Crew session.
+- The `.kiro/` artefacts in this repo were therefore authored
+  spec-first in this session, following Kiro's spec / steering /
+  hooks / MCP / agent layout, so the next iteration — once login is
+  done — can run inside Kiro CLI / Crew against the same specs.
+- Nothing in this repo claims otherwise. The demo video and the
+  Devpost submission are also still to be done by the human/parent.

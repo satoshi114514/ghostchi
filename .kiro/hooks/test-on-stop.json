@@ -1,0 +1,1 @@
+{"description":"Test-on-stop: run the headless smoke test when an agent session stops.","hooks":[{"description":"Serve the app and run tests/smoke.mjs in headless Chrome after a session stops.","name":"test-on-stop","then":{"command":"node tests/smoke.mjs","timeoutMs":120000},"when":{"event":"agentStop"}}],"version":1}

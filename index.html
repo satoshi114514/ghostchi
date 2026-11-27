@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ghostchi — The Haunted Tamagotchi, Resurrected</title>
+<meta name="description" content="Ghostchi resurrects the 1996 Tamagotchi as a haunted browser pet. Hatch a ghost, feed it, play with it, keep it from becoming a wandering spirit.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 3C9 3 4 8 4 15v9l4-3 3 3 3-3 3 3 3-3 3 3 3-3 2 3v-9C28 8 23 3 16 3z" fill="#fff"/><circle cx="11" cy="14" r="2.4" fill="#1a1033"/><circle cx="21" cy="14" r="2.4" fill="#1a1033"/><path d="M13 20q3 2.4 6 0" stroke="#1a1033" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+    </span>
+    <div>
+      <h1>GHOSTCHI</h1>
+      <p class="tagline">The haunted Tamagotchi, resurrected &middot; Kiroween 2026 &middot; Resurrection</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="dayNightBtn" class="chip-btn" type="button" aria-pressed="false">Night mode: Auto</button>
+    <button id="soundBtn" class="chip-btn" type="button" aria-pressed="false">Sound: Off</button>
+    <button id="resetBtn" class="chip-btn danger" type="button">New egg</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Pet stage -->
+  <section class="card pet-card" aria-labelledby="pet-heading">
+    <div class="card-head">
+      <h2 id="pet-heading">Your ghost</h2>
+      <span id="stageBadge" class="badge">Egg</span>
+    </div>
+
+    <div id="stage" class="stage night">
+      <div class="moon" aria-hidden="true"></div>
+      <div id="pet" class="pet" role="img" aria-label="Your Ghostchi pet"></div>
+      <div id="zzz" class="zzz" hidden>Z z z</div>
+      <div id="speech" class="speech-bubble" aria-live="polite">Boo! I just hatched in your browser…</div>
+    </div>
+
+    <div class="pet-meta">
+      <label class="name-row">Name
+        <input id="petName" type="text" maxlength="16" value="Boo" aria-label="Pet name">
+      </label>
+      <div class="meta-grid">
+        <div><span class="meta-label">Age</span><strong id="ageText">0h</strong></div>
+        <div><span class="meta-label">Treats</span><strong id="treatsText">5</strong></div>
+        <div><span class="meta-label">Souls caught</span><strong id="soulsText">0</strong></div>
+        <div><span class="meta-label">Best game</span><strong id="bestText">0</strong></div>
+      </div>
+    </div>
+
+    <div id="statusLine" class="status-line" aria-live="polite">Status: Curious and a little peckish.</div>
+
+    <div class="actions" role="group" aria-label="Care actions">
+      <button id="feedBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">◉</span>Feed</button>
+      <button id="playBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">◎</span>Play</button>
+      <button id="cleanBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">✦</span>Clean</button>
+      <button id="sleepBtn" class="action-btn" type="button"><span class="icon" aria-hidden="true">☾</span>Sleep</button>
+      <button id="gameBtn" class="action-btn primary" type="button"><span class="icon" aria-hidden="true">▲</span>Candy Catch</button>
+    </div>
+
+    <div id="feedPanel" class="feed-panel" hidden>
+      <p class="panel-title">What to feed <span id="feedName">Boo</span>? <span class="hint">Treats are earned in Candy Catch.</span></p>
+      <div class="food-grid">
+        <button class="food-btn" type="button" data-food="candy"><strong>Ghost Candy</strong><span>1 treat · Hunger +18 · Happy +8</span></button>
+        <button class="food-btn" type="button" data-food="soup"><strong>Soul Soup</strong><span>2 treats · Hunger +25 · Spook +12</span></button>
+        <button class="food-btn" type="button" data-food="pie"><strong>Pumpkin Pie</strong><span>2 treats · Hunger +20 · Happy +12</span></button>
+      </div>
+    </div>
+
+    <div id="revivePanel" class="revive-panel" hidden>
+      <p><strong id="reviveTitle">Your ghost has become a wandering spirit.</strong></p>
+      <p class="hint">Neglect let its hunger reach zero. A wandering spirit can still be called home.</p>
+      <button id="reviveBtn" class="action-btn primary" type="button">Revive spirit — 3 treats</button>
+    </div>
+  </section>
+
+  <!-- Stats + game -->
+  <section class="card stats-card" aria-labelledby="stats-heading">
+    <h2 id="stats-heading">Vitals</h2>
+    <p class="hint">Stats decay in real time. Hunger at zero for too long is fatal.</p>
+    <div class="stats">
+      <div class="stat"><div class="stat-head"><span>Hunger</span><strong id="hungerVal">80</strong></div><div class="bar"><div id="hungerBar" class="bar-fill hunger" style="width:80%"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>Happiness</span><strong id="happyVal">70</strong></div><div class="bar"><div id="happyBar" class="bar-fill happy" style="width:70%"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>Energy</span><strong id="energyVal">80</strong></div><div class="bar"><div id="energyBar" class="bar-fill energy" style="width:80%"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>Spook</span><strong id="spookVal">20</strong></div><div class="bar"><div id="spookBar" class="bar-fill spook" style="width:20%"></div></div></div>
+      <div class="stat"><div class="stat-head"><span>Cleanliness</span><strong id="cleanVal">80</strong></div><div class="bar"><div id="cleanBar" class="bar-fill clean" style="width:80%"></div></div></div>
+    </div>
+
+    <div class="evolution">
+      <h3>Evolution</h3>
+      <ol class="evo-track" id="evoTrack">
+        <li data-stage="egg" class="active">Egg</li>
+        <li data-stage="baby">Baby Ghost</li>
+        <li data-stage="lil">Lil&rsquo; Haunt</li>
+        <li data-stage="elder">Elder Phantom</li>
+      </ol>
+      <p id="evoHint" class="hint">Hatch: keep your egg warm — feed it twice or wait a little.</p>
+      <div class="bar small"><div id="evoBar" class="bar-fill evo" style="width:0%"></div></div>
+    </div>
+
+    <div id="game" class="game" hidden>
+      <div class="game-head">
+        <h3>Candy Catch — 30 seconds</h3>
+        <div><span class="meta-label">Score</span> <strong id="gameScore">0</strong> &nbsp; <span class="meta-label">Time</span> <strong id="gameTime">30</strong>s</div>
+      </div>
+      <p class="hint">Click the falling candy and souls. Avoid the spiders. Every catch is +1 treat.</p>
+      <div id="gameArea" class="game-area" role="group" aria-label="Candy Catch game area"></div>
+      <div class="game-foot">
+        <button id="gameStartBtn" class="action-btn primary" type="button">Start game</button>
+        <span id="gameResult" class="game-result" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="log-wrap">
+      <h3>Haunt log</h3>
+      <ul id="log" class="log"></ul>
+    </div>
+  </section>
+
+  <section class="card about-card">
+    <h2>How to play</h2>
+    <ol class="howto">
+      <li><strong>Hatch.</strong> Your egg hatches after a short while, or faster if you feed it twice.</li>
+      <li><strong>Care.</strong> Feed, play, clean and let it sleep. Stats decay in real time, even while the tab is closed — saved in your browser.</li>
+      <li><strong>Evolve.</strong> Good care and a rising Spook stat carry Baby Ghost to Lil&rsquo; Haunt, then Elder Phantom.</li>
+      <li><strong>Play Candy Catch</strong> to earn treats, then spend them on food. Don&rsquo;t let Hunger hit zero.</li>
+      <li><strong>If it dies,</strong> it becomes a wandering spirit. Revive it with 3 treats and start again as a Baby Ghost.</li>
+    </ol>
+    <p class="fineprint">No account, no backend, no tracking. Your pet lives only in this browser (localStorage). Sound is off by default. Built for Kiroween 2026, Resurrection category — a 1996 Tamagotchi, brought back as a ghost.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>Ghostchi &middot; MIT &middot; Built spec-first with Kiro (see <code>.kiro/</code> and <code>KIRO_USAGE.md</code>) &middot; No external images or fonts at runtime.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

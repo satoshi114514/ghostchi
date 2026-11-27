@@ -1,0 +1,1 @@
+{"description":"Lint-on-save: syntax-check any changed JS file before it is kept.","hooks":[{"description":"Run node --check on saved JavaScript files.","name":"lint-on-save","then":{"command":"node --check ${file}","timeoutMs":10000},"when":{"event":"fileSaved","filePattern":"**/*.js"}}],"version":1}
