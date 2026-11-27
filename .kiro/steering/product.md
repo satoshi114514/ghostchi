@@ -16,3 +16,14 @@ Rules for every change:
   can always earn the revive cost; the revive itself costs 3 treats.
 - No paywalls, no accounts, no tracking. The pet lives in the player's browser.
 - Keep the scope shippable: cut, don't half-build.
+
+## v2 — fitness framing (added 2026-11-27)
+- Walking is the core verb: evolution, weight loss, Cool and fans all
+  come from real steps. Waiting alone must never progress the pet.
+- Every number the player sees must be legible and checkable: steps to
+  evolve, weight balance (+1 per meal, −1 per 100 steps), Cool formula,
+  fan formula, milestone rewards.
+- Demo steps are always labelled as testing-only, in the UI and the docs.
+  Never add steps silently.
+- The ghost must stay cute even when fat or dead: chubby is round and
+  slow, death is a gentle wandering spirit that can always come home.

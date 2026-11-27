@@ -4,7 +4,10 @@ What lives here, and what was built spec-first vs what was not.
 
 ## Spec-first (authored in this session, before the code was finished)
 - `specs/ghostchi/requirements.md` — user stories + acceptance criteria
-- `specs/ghostchi/design.md` — architecture, data model, state machine, tick, game
+  (v2: dot-art sprites, pedometer-gated evolution, fitness dashboard,
+  weight, Cool/fans, milestones)
+- `specs/ghostchi/design.md` — architecture, data model, sprite maps,
+  step-detection algorithm, step-gated state machine, tick, game
 - `specs/ghostchi/tasks.md` — checkbox list; only verified work is marked done
 - `steering/product.md`, `steering/tech.md`, `steering/structure.md`
 
@@ -12,7 +15,8 @@ What lives here, and what was built spec-first vs what was not.
 - `hooks/lint-on-save.json` — `node --check` on saved JS
 - `hooks/test-on-stop.json` — runs `node tests/smoke.mjs` on agent stop
 - `settings/mcp.json` — local MCP server at `mcp-server/server.js`
-  (dependency-free stdio; tools: care guide, evolution chart, speech lines;
+  (dependency-free stdio; tools: care guide, evolution chart, speech lines —
+  now with step thresholds, weight, Cool/fans and milestones;
   it does NOT read browser localStorage and never claims live pet state)
 - `agents/ghostchi-caretaker.json` — caretaker agent definition
 

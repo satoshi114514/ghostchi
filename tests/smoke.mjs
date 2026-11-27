@@ -76,11 +76,26 @@ try {
     '--headless=new', '--disable-gpu', '--no-sandbox', '--virtual-time-budget=3000',
     '--dump-dom', `http://127.0.0.1:${port}/index.html`,
   ], { timeout: 60000, maxBuffer: 10 * 1024 * 1024 });
-  check('headless Chrome renders pet SVG', stdout.includes('<svg') && stdout.includes('ghost'));
+  check('headless Chrome renders pixel canvas', stdout.includes('<canvas id="petCanvas"'));
   check('headless Chrome renders stats', stdout.includes('hungerBar') && stdout.includes('Hunger'));
+  check('headless Chrome renders weight + cool bars', stdout.includes('weightBar') && stdout.includes('coolBar'));
+  check('headless Chrome renders fitness dashboard', stdout.includes('Fitness') && stdout.includes('fitStepsToday') && stdout.includes('Enable pedometer'));
+  check('headless Chrome renders popularity', stdout.includes('Popularity') && stdout.includes('popHearts'));
   check('headless Chrome renders game + log', stdout.includes('Candy Catch') && stdout.includes('Haunt log'));
   check('no external http(s) asset in index.html', !/src="https?:|href="https?:\/\/(?!www\.w3\.org)/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')));
 } catch (e) { check('headless Chrome load', false, String(e.message).slice(0, 300)); }
+
+// Interaction test: the harness page drives the app in an iframe and
+// writes PASS/FAIL lines into its DOM (steps, evolution, weight, cool,
+// fans, persistence, death/revive, game). No jsdom needed.
+try {
+  const { stdout } = await exec('google-chrome', [
+    '--headless=new', '--disable-gpu', '--no-sandbox', '--virtual-time-budget=20000',
+    '--dump-dom', `http://127.0.0.1:${port}/tests/interact.html`,
+  ], { timeout: 120000, maxBuffer: 10 * 1024 * 1024 });
+  const fails = [...stdout.matchAll(/FAIL\s+(.+?)(?: — |<)/g)].map((m) => m[1]);
+  check('interact harness: all checks passed', stdout.includes('INTERACT: all checks passed'), fails.length ? fails.join(' | ') : '');
+} catch (e) { check('interact harness', false, String(e.message).slice(0, 300)); }
 server.close();
 
 console.log(failures === 0 ? '\nSMOKE: all checks passed' : `\nSMOKE: ${failures} check(s) failed`);

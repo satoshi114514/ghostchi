@@ -58,12 +58,22 @@ body.day .stage{background:linear-gradient(180deg,#6d4fc4,#2b1a63)}
 .moon{position:absolute;top:16px;right:20px;width:52px;height:52px;border-radius:50%;
   background:radial-gradient(circle at 35% 35%,#fff8d6,#ffd166);box-shadow:0 0 30px #ffd16688}
 .pet{width:210px;height:210px;display:grid;place-items:center;filter:drop-shadow(0 10px 18px #0009);
-  animation:float 3.2s ease-in-out infinite;image-rendering:pixelated}
-.pet svg{width:100%;height:100%}
+  animation:float 3.2s ease-in-out infinite}
+.pet canvas{width:210px;height:210px;image-rendering:pixelated;image-rendering:crisp-edges}
 .pet.sleeping{animation:none;opacity:.85}
 .pet.dead{animation:drift 6s ease-in-out infinite;opacity:.75}
+.pet.chubby{animation:float 6s ease-in-out infinite}
+.pet.wilt{opacity:.6}
+.pet.cool{filter:drop-shadow(0 10px 18px #0009) drop-shadow(0 0 22px #ffd16666)}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 @keyframes drift{0%,100%{transform:translateX(-8px) translateY(-4px)}50%{transform:translateX(8px) translateY(4px)}}
+.sparkles{position:absolute;inset:0;pointer-events:none}
+.spark{position:absolute;width:10px;height:10px;background:var(--gold);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:twinkle 1.6s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+.fan-ghosts{position:absolute;left:12px;bottom:64px;display:flex;gap:6px;align-items:flex-end;pointer-events:none}
+.fan{display:grid;justify-items:center}
+.fan-heart{color:var(--pink);font-size:.9rem;line-height:1;text-shadow:0 0 8px #ff6ec788}
+.fan-canvas{width:34px;height:34px;image-rendering:pixelated;image-rendering:crisp-edges}
 .zzz{position:absolute;top:58px;right:74px;font-weight:700;color:var(--blue);font-size:1.2rem}
 .speech-bubble{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;color:#1a1033;
   border-radius:12px;padding:.6rem .8rem;font-size:.9rem;line-height:1.45;
@@ -104,6 +114,17 @@ body.day .stage{background:linear-gradient(180deg,#6d4fc4,#2b1a63)}
 .bar-fill.spook{background:linear-gradient(90deg,#a78bfa,#7c3aed)}
 .bar-fill.clean{background:linear-gradient(90deg,#6ec6ff,#4ade80)}
 .bar-fill.evo{background:linear-gradient(90deg,#ffd166,#ff9f1c)}
+.bar-fill.weight{background:linear-gradient(90deg,#6ec6ff,#ff5d73)}
+.bar-fill.cool{background:linear-gradient(90deg,#a78bfa,#ffd166)}
+.bar-fill.goal{background:linear-gradient(90deg,#4ade80,#ffd166)}
+.stat-note{color:var(--muted);font-size:.76rem;margin:.3rem 0 0;line-height:1.4}
+.fitness,.popularity{margin-top:1.1rem;background:#0f0830;border:1px solid var(--line);border-radius:12px;padding:.85rem}
+.fit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.5rem 0}
+.fit-grid>div{background:#ffffff0d;border:1px solid #ffffff14;border-radius:10px;padding:.55rem .6rem;text-align:center}
+.fit-grid strong{font-size:1.05rem}
+.fit-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.6rem}
+.pop-line{margin:.3rem 0;font-size:.95rem}
+.pop-hearts{color:var(--pink);letter-spacing:.1em;font-size:1.1rem}
 .evolution{margin-top:1.1rem}
 .evo-track{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;padding:0;margin:.4rem 0}
 .evo-track li{background:#ffffff0d;border:1px solid #ffffff18;border-radius:9px;padding:.5rem .3rem;
@@ -140,5 +161,8 @@ body.day .stage{background:linear-gradient(180deg,#6d4fc4,#2b1a63)}
   .pet{width:180px;height:180px}
 }
 @media (prefers-reduced-motion:reduce){
-  .pet,.pet.dead{animation:none}
+  .pet,.pet.dead,.spark{animation:none}
+}
+@media (max-width:760px){
+  .fit-grid{grid-template-columns:repeat(2,1fr)}
 }

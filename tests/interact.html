@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Ghostchi interact test</title>
+<style>body{background:#120a2e;color:#fff;font-family:monospace}canvas{image-rendering:pixelated;width:96px;height:96px;background:#2b1a63;margin:4px}iframe{width:900px;height:700px;border:1px solid #555}</style>
+</head>
+<body>
+<h1>Ghostchi interact test (harness — not part of the game)</h1>
+<div id="gallery"></div>
+<iframe id="frame" src="/index.html"></iframe>
+<pre id="results">RUNNING</pre>
+<script>
+const results = [];
+let failures = 0;
+function check(name, ok, extra) {
+  results.push((ok ? 'PASS' : 'FAIL') + '  ' + name + (extra ? ' — ' + extra : ''));
+  if (!ok) failures++;
+  return ok;
+}
+const frame = document.getElementById('frame');
+function loadFrame() {
+  return new Promise((resolve) => {
+    const h = () => { frame.removeEventListener('load', h); resolve(frame.contentWindow); };
+    frame.addEventListener('load', h);
+    frame.src = '/index.html?nocache=' + Date.now();
+  });
+}
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function canvasPixels(win, canvas) {
+  const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+  return n;
+}
+async function run() {
+  try {
+    // Fresh save so the run is deterministic.
+    localStorage.removeItem('ghostchi-v1');
+    let win = await loadFrame();
+    await sleep(400);
+    let G = win.__ghostchi;
+    const doc = win.document;
+    if (!G) throw new Error('__ghostchi hook missing');
+
+    // Gallery: draw every sprite for the visual screenshot check.
+    const gal = document.getElementById('gallery');
+    for (const key of ['egg', 'baby', 'lil', 'elder', 'spirit', 'chubby']) {
+      const wrap = document.createElement('span');
+      wrap.textContent = key + ': ';
+      const c = document.createElement('canvas');
+      c.width = 16; c.height = 16;
+      wrap.appendChild(c); gal.appendChild(wrap);
+      G.drawSprite(c, key, 0);
+    }
+
+    // 1. Sprite data: every row exactly 16 chars.
+    for (const [k, v] of Object.entries(G.SPRITES)) {
+      check('sprite ' + k + ' rows are 16 chars', v.rows.every((r) => r.length === 16));
+      const c = win.document.createElement('canvas'); c.width = 16; c.height = 16;
+      G.drawSprite(c, k, 0);
+      check('sprite ' + k + ' draws non-blank pixels', canvasPixels(win, c) > 20, canvasPixels(win, c) + ' px');
+    }
+    // Main pet canvas renders.
+    check('main pet canvas renders', canvasPixels(win, doc.getElementById('petCanvas')) > 20);
+
+    // 2. Time alone never evolves, and never raises Cool.
+    check('starts as egg with 0 steps', G.state.stage === 'egg' && G.state.stepsTotal === 0);
+    for (let i = 0; i < 200; i++) { G.state.hunger = 100; G.state.neglectTicks = 0; G.tick(); }
+    check('200 ticks with 0 steps: still egg', G.state.stage === 'egg', 'stage=' + G.state.stage);
+    check('200 ticks with 0 steps: Cool still 0', G.computeCool() === 0, 'cool=' + G.computeCool());
+    check('200 ticks with 0 steps: fans still 0', G.computeFans() === 0);
+
+    // 3. Steps evolve: 200 / 700 / 1700 (effective).
+    G.addSteps(200);
+    check('200 steps -> Baby Ghost', G.state.stage === 'baby', 'stage=' + G.state.stage);
+    G.addSteps(500);
+    check('700 steps -> Lil Haunt', G.state.stage === 'lil', 'stage=' + G.state.stage);
+    check('milestone 500: sneakers unlocked', G.state.accessories.includes('sneakers'), JSON.stringify(G.state.accessories));
+    G.addSteps(1000);
+    check('1700 steps -> Elder Phantom', G.state.stage === 'elder', 'stage=' + G.state.stage);
+    check('milestone 1700: shades unlocked', G.state.accessories.includes('shades'));
+    check('main canvas still renders as elder', canvasPixels(win, doc.getElementById('petCanvas')) > 20);
+
+    // 4. Cool + fans grow with steps; cool look switches on.
+    check('Cool is high after 1700 steps', G.computeCool() >= 70, 'cool=' + G.computeCool());
+    check('Elder with Cool 70+ shows cool look', G.isCoolLook());
+    check('fans grew with steps', G.computeFans() >= 15, 'fans=' + G.computeFans());
+    check('fan title is Ghost Idol at 15+ fans', G.fanTitle(G.computeFans()) === 'Ghost Idol', G.fanTitle(G.computeFans()));
+    check('popularity hearts render', doc.getElementById('popHearts').textContent.includes('♥'));
+
+    // 5. Weight: feeding fattens, walking slims.
+    G.state.treats = 100;
+    const w0 = G.state.weight;
+    for (let i = 0; i < 6; i++) G.feed('candy');
+    check('6 feeds add +6 weight', G.state.weight === w0 + 6, 'weight=' + G.state.weight);
+    check('weight 10+ shows chubby form', G.isChubby() && doc.getElementById('pet').classList.contains('chubby'));
+    G.addSteps(200);
+    check('200 steps burn 2 weight', G.state.weight === w0 + 4, 'weight=' + G.state.weight);
+    check('slimmed down: no longer chubby', !G.isChubby());
+
+    // 6. Demo steps are counted and labelled.
+    const before = G.state.stepsTotal; const demoBefore = G.state.demoSteps;
+    G.addDemoSteps(50);
+    check('demo steps add to totals', G.state.stepsTotal === before + 50 && G.state.demoSteps === demoBefore + 50);
+    check('demo steps count shown in UI', doc.getElementById('demoStepsCount').textContent.includes('demo steps'));
+
+    // 7. Pedometer UI present.
+    check('pedometer button present', !!doc.getElementById('pedoBtn'));
+    check('demo steps button present', !!doc.getElementById('demoStepsBtn'));
+    check('pedometer status text present', doc.getElementById('pedoStatus').textContent.length > 5);
+
+    // 8. Persistence across reload.
+    const savedSteps = G.state.stepsTotal;
+    win = await loadFrame();
+    await sleep(400);
+    G = win.__ghostchi;
+    check('steps persist across reload', G.state.stepsTotal === savedSteps, 'steps=' + G.state.stepsTotal);
+    check('stage persists across reload', G.state.stage === 'elder', 'stage=' + G.state.stage);
+    check('accessories persist across reload', G.state.accessories.includes('sneakers'));
+
+    // 9. Death by neglect, then revive (must walk again to re-evolve).
+    G.state.hunger = 0; G.state.neglectTicks = 0;
+    for (let i = 0; i < 6; i++) { G.state.hunger = 0; G.tick(); }
+    check('hunger 0 for 6 ticks -> wandering spirit', !G.state.alive);
+    G.state.treats = 5;
+    G.revive();
+    check('revive returns a Baby Ghost', G.state.alive && G.state.stage === 'baby');
+    check('revive resets evolution baseline to current steps', G.effSteps() === 0, 'eff=' + G.effSteps());
+    check('revived ghost must walk again to evolve', G.state.stage === 'baby');
+
+    // 10. Mini-game still works.
+    const played = G.state.gamesPlayed;
+    G.startGame();
+    check('game starts (button disabled)', win.document.getElementById('gameStartBtn').disabled === true);
+    G.endGame();
+    check('game ends and counts as played', G.state.gamesPlayed === played + 1);
+  } catch (e) {
+    check('harness ran without exception', false, String(e && e.stack || e));
+  }
+  // Redraw the gallery with the final state (revived baby wearing all
+  // unlocked accessories) so the screenshot shows the accessory overlays.
+  try {
+    const gal2 = document.getElementById('gallery');
+    const canvases = gal2.querySelectorAll('canvas');
+    const keys = ['egg', 'baby', 'lil', 'elder', 'spirit', 'chubby'];
+    canvases.forEach((c, i) => { const g2 = frame.contentWindow.__ghostchi; if (g2) g2.drawSprite(c, keys[i], 0); });
+  } catch (e) { /* gallery redraw is best-effort */ }
+  document.getElementById('results').textContent = results.join('\n')
+    + '\n' + (failures === 0 ? 'INTERACT: all checks passed' : 'INTERACT: ' + failures + ' check(s) failed');
+  document.title = failures === 0 ? 'INTERACT: all checks passed' : 'INTERACT: ' + failures + ' check(s) failed';
+}
+run();
+</script>
+</body>
+</html>

@@ -12,19 +12,36 @@ in the repo so a judge can see the process, not just the result.
 ## Surfaces used
 
 ### 1. Specs — `.kiro/specs/ghostchi/`
-- `requirements.md` — user stories with acceptance criteria (hatch, care,
-  evolution, death/revival, mini-game, mood, persistence).
+- `requirements.md` — user stories with acceptance criteria (dot-art
+  sprites, pedometer-gated evolution, fitness dashboard, weight,
+  Cool/fans, milestones, hatch, care, death/revival, mini-game, mood,
+  persistence).
 - `design.md` — architecture (plain HTML/CSS/JS, no backend), the
-  localStorage data model, the evolution state machine, the 5-second
+  localStorage data model, the 16x16 sprite maps, the step-detection
+  algorithm, the step-gated evolution state machine, the 5-second
   tick, and how the game and sound work.
 - `tasks.md` — a checkbox list. Only work that was actually built and
   verified is marked done; the Devpost submission steps are left open
   for the human reviewer. Cut scope is recorded there, not hidden.
 
-The spec came first: the evolution thresholds, the death rule (Hunger 0
-for 6 ticks), the three foods and their exact stat effects, and the
-Candy Catch rules were all written in the spec before the code that
-implements them.
+The spec came first: the evolution thresholds (200 / 700 / 1700 steps),
+the death rule (Hunger 0 for 6 ticks), the weight balance (+1 per meal,
+−1 per 100 steps), the Cool/fans formulas, the milestone rewards, the
+three foods and their exact stat effects, and the Candy Catch rules
+were all written in the spec before the code that implements them.
+
+### v2: what changed, and why
+The user asked for two things after v1: real dot-art characters, and
+evolution that requires actually walking — framed as a fitness app.
+A follow-up added the full loop: no walking makes the ghost fat (and
+eventually dead), walking makes it cool and popular. The spec was
+updated first (requirements → design → tasks), then the code:
+- the inline-SVG ghost became six 16x16 pixel-maps on a canvas;
+- evolution stopped reading age/feeds/plays and now reads steps only
+  (the interact harness proves 200 ticks at 0 steps evolve nothing);
+- weight, Cool, fans, titles and milestones were added as derived
+  systems with the exact numbers in the spec, so a judge can check
+  them against the code.
 
 ### 2. Steering — `.kiro/steering/`
 - `product.md` — spooky-cute tone, never trap the player, no accounts
@@ -44,8 +61,10 @@ implements them.
 ### 4. MCP — `.kiro/settings/mcp.json` + `mcp-server/server.js`
 A small local MCP server, dependency-free, speaking stdio JSON-RPC.
 It exposes three tools:
-- `ghostchi_care_guide` — feeding, play, clean, sleep, death, revival
-- `ghostchi_evolution_chart` — the four stages and what each needs
+- `ghostchi_care_guide` — feeding, play, clean, sleep, death, revival,
+  plus the weight rule, Cool/fans formulas, and walking milestones
+- `ghostchi_evolution_chart` — the four stages and the step counts each
+  needs (200 / 700 / 1700)
 - `ghostchi_speech_lines` — spooky-cute lines by mood
 
 It deliberately does **not** read the browser's `localStorage`, so it
@@ -63,13 +82,19 @@ proposes changes as spec updates first, and never invents live pet state.
   obvious that a ghost dying with fewer than 3 treats had no way back.
   The fix (spirits can still play Candy Catch) came from the spec, not
   from playtesting after the fact.
-- **Thresholds were chosen for a demo, on purpose.** Evolution at 30 s /
-  ~2 min / ~5 min is in the spec as a deliberate choice, so a judge can
+- **Thresholds were chosen for a demo, on purpose.** Evolution at 200 /
+  700 / 1700 steps is in the spec as a deliberate choice, so a judge can
   see a full evolution arc inside a 3-minute demo video. A "realistic"
-  Tamagotchi pace would have hidden the feature from the judges.
+  Tamagotchi pace would have hidden the feature from the judges. Demo
+  steps exist for the same reason on desktops, and are labelled as
+  testing-only — never silent.
+- **The screenshot caught an invisible sprite.** The v2 pixel ghost
+  rendered as a white blob because near-black outlines vanished against
+  the dark stage. The fix (mid-purple outlines) came from looking at
+  the headless-Chrome screenshot, and is recorded in the spec.
 - **The cut list is part of the deliverable.** No backend, no accounts,
-  no shop beyond three foods — recorded in `tasks.md` instead of left
-  half-built.
+  no shop beyond three foods, no HealthKit/Google Fit (DeviceMotion
+  only) — recorded in `tasks.md` instead of left half-built.
 
 ## How this differs from vibe coding
 
