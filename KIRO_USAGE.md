@@ -135,17 +135,29 @@ them with `node --check` and a headless smoke test (`tests/smoke.mjs`)
 that loads the app in Chrome and verifies the pet, stats, shop, and log
 all render.
 
-## What was NOT done in Kiro CLI — stated plainly
+## What was NOT done in Kiro CLI — stated plainly (true until 2026-12-04, now superseded)
 
 - Kiro CLI **3.6.2** is installed on the build VM at
   `~/.local/bin/kiro-cli` (verified with `kiro-cli --version`).
-- **CLI login is a human step still pending.** Logging in needs a
-  Google / GitHub / Builder ID sign-in that only the human can do,
-  so no work in this repo was produced inside a logged-in Kiro CLI
-  chat or Crew session.
+- **CLI login was a human step still pending at the time this was written.**
+  Logging in needed a Google / GitHub / Builder ID sign-in that only the
+  human could do. That login was completed on 2026-12-04; see the section
+  below for what was done in the first logged-in session.
 - The `.kiro/` artefacts in this repo were therefore authored
-  spec-first in this session, following Kiro's spec / steering /
-  hooks / MCP / agent layout, so the next iteration — once login is
-  done — can run inside Kiro CLI / Crew against the same specs.
+  spec-first in that earlier session, following Kiro's spec / steering /
+  hooks / MCP / agent layout, so the next iteration — once login was
+  done — could run inside Kiro CLI against the same specs.
 - Nothing in this repo claims otherwise. The demo video and the
   Devpost submission are also still to be done by the human/parent.
+
+## First logged-in Kiro CLI session — 2026-12-04
+
+- The human completed **Builder ID login** for Kiro CLI 3.6.2, making
+  this the first work produced inside an authenticated Kiro CLI chat
+  session on this machine.
+- **`index.html`** gained a footer credit line: `Built with Kiro — Kiroween 2026`,
+  added as a `<div class="kiro-credit">` inside the app shell.
+- **`styles.css`** gained the matching `.kiro-credit` rule, styling the
+  credit line to fit the spooky-cute theme without affecting gameplay layout.
+- The `tasks.md` item **"Next iteration in a logged-in Kiro CLI session"**
+  was marked done.

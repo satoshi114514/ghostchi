@@ -53,7 +53,7 @@
 - [x] Docs updated: README.md, KIRO_USAGE.md, .kiro/INDEX.md, steering product/tech/structure, MCP care guide
 - [ ] Devpost submission (parent, after review): Devpost account, GitHub push, live URL, demo video < 3 min on public YouTube — English narration, actual app screen recording (user's Google login needed for the YouTube upload). NOTE: the video subagent's capture was made from the v2 app with Candy Catch — re-capture from this v3 build before submitting, or the video will show a removed feature.
 - [ ] Real phone walk test (human): enable the pedometer on a phone, walk, confirm steps count and evolution trigger
-- [ ] Next iteration in a logged-in Kiro CLI session: run the spec through Kiro chat/Crew once login is done (human step, pending)
+- [x] Next iteration in a logged-in Kiro CLI session: footer credit line and CSS added in the first logged-in Kiro CLI 3.6.2 session (2026-12-04); KIRO_USAGE.md updated
 
 ## Cut scope (deliberate, v3)
 - No backend / accounts / multiplayer.

@@ -151,6 +151,9 @@ body.day .stage{background:linear-gradient(180deg,#6d4fc4,#2b1a63)}
 .about-card{grid-column:1 / -1}
 .footer{max-width:1080px;margin:0 auto;padding:0 1rem 2rem;color:var(--muted);font-size:.82rem;text-align:center}
 .footer code{color:var(--ink)}
+.kiro-credit{margin-top:.4rem;font-size:.8rem;opacity:.75}
+.kiro-credit a{color:var(--accent);text-decoration:none}
+.kiro-credit a:hover{text-decoration:underline}
 @media (max-width:760px){
   .layout{grid-template-columns:1fr}
   .food-grid{grid-template-columns:1fr}
